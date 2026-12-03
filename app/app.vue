@@ -4,6 +4,7 @@
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <SingleTabGuard />
   <PwaInstallPrompt />
   </Html>
 </template>
