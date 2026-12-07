@@ -26,7 +26,7 @@
             <li v-for="(rule, index) in group.requirements" :key="index">
               <template v-if="rule.type === 'ownership'">
                 <span class="font-medium">{{ rule.label }}</span>
-                <span class="text-base-content/70"> · At least {{ rule.minimum_percentage }}% ownership{{ rule.gender ? ` by ${rule.gender} shareholders` : '' }}{{ rule.age_under ? ` aged under ${rule.age_under}` : '' }}</span>
+                <span class="text-base-content/70"> · At least {{ rule.minimum_percentage }}% ownership by {{ rule.gender ? `${rule.gender} ` : '' }}shareholders{{ rule.age_under ? ` aged under ${rule.age_under}` : '' }}</span>
               </template>
               <label v-else-if="selected.includes(group.uuid)" class="fieldset">
                 <span class="fieldset-legend">{{ rule.label }}</span>
