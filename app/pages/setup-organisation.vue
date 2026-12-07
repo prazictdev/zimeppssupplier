@@ -55,6 +55,8 @@
             :company-id="savedCompanyId"
           />
 
+          <SetupAffirmativeGroups v-else-if="step === 5" ref="affirmativeGroupsRef" />
+
           <SetupStepComingSoon
             v-else
             :icon="steps[step - 1].icon"
@@ -107,11 +109,14 @@
             />
           </div>
 
+          <p v-if="step === 4 && !step4Ref?.isStepComplete" class="text-sm text-base-content/50">
+            Add at least one bank account to continue.
+          </p>
           <button
             v-if="step < steps.length"
             type="button"
             class="btn btn-success gap-2"
-            :disabled="submitting"
+            :disabled="submitting || (step === 4 && !step4Ref?.isStepComplete)"
             @click="nextStep"
           >
             <span v-if="submitting && step === 1" class="loading loading-spinner loading-xs"></span>
@@ -122,14 +127,10 @@
           </button>
 
           <template v-else-if="step === steps.length">
-            <p v-if="!step4Ref?.isStepComplete" class="text-sm text-base-content/50">
-              Add at least one bank account to complete setup.
-            </p>
             <button
-              v-else
               type="button"
               class="btn btn-success gap-2"
-              :disabled="submitting"
+              :disabled="submitting || !affirmativeGroupsRef?.canSubmit"
               @click="handleSubmit"
             >
               <span v-if="submitting">Saving...</span>
@@ -163,6 +164,7 @@ const steps = [
   { label: 'Directors & Shareholders', sub: 'Key people in your organisation', icon: 'lucide:users' },
   { label: 'Document Uploads', sub: 'Registration & compliance documents', icon: 'lucide:file-text' },
   { label: 'Banking Details', sub: 'Bank account information', icon: 'lucide:landmark' },
+  { label: 'Affirmative Groups', sub: 'Group eligibility and supporting documents', icon: 'lucide:badge-check' },
 ];
 
 const DRAFT_KEY = 'egp_setup_step1_draft';
@@ -215,6 +217,7 @@ const step1Ref = ref(null);
 const step2Ref = ref(null);
 const step3Ref = ref(null);
 const step4Ref = ref(null);
+const affirmativeGroupsRef = ref(null);
 
 
 const clearErrors = () => Object.keys(errors).forEach((k) => (errors[k] = ''));
@@ -242,6 +245,7 @@ const validateStep = () => {
 };
 
 const nextStep = async () => {
+  if (step.value === 4 && !step4Ref.value?.isStepComplete) return;
   if (!validateStep()) {
     document.getElementById('setup_validation_modal').showModal();
     return;
@@ -272,17 +276,31 @@ const nextStep = async () => {
 
   step.value++;
 
-  await nextTick();
-  if (step.value === 2) step2Ref.value?.load();
-  else if (step.value === 3) step3Ref.value?.load();
-  else if (step.value === 4) step4Ref.value?.load();
 };
 
+watch(step, (currentStep) => {
+  if (currentStep === 2) step2Ref.value?.load();
+  if (currentStep === 3) step3Ref.value?.load();
+  if (currentStep === 4) step4Ref.value?.load();
+}, { flush: 'post' });
+
 const handleSubmit = async () => {
+  if (submitting.value) return;
   submitting.value = true;
   serverError.value = '';
-  await refreshIdentity();
-  submitting.value = false;
+  try {
+    if (!await affirmativeGroupsRef.value?.save()) return;
+    await refreshIdentity();
+  } catch {
+    serverError.value = 'Could not refresh your setup status. Please try again.';
+    return;
+  } finally {
+    submitting.value = false;
+  }
+  if (user.value?.data?.is_bidder && !user.value?.data?.profile_complete) {
+    step.value = user.value.data.setup_step || 1;
+    return;
+  }
   toast.success({ title: 'Setup complete', message: 'Your organisation profile has been saved.', position: 'topRight', layout: 2 });
   navigateTo('/dashboard');
 };
@@ -337,11 +355,6 @@ onMounted(async () => {
     }
     if (targetStep && targetStep > 1) {
       step.value = targetStep;
-      await nextTick();
-     
-      if (targetStep === 2) step2Ref.value?.load();
-      if (targetStep === 3) step3Ref.value?.load();
-      if (targetStep === 4) step4Ref.value?.load();
     }
   }
 });

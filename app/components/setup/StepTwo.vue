@@ -248,6 +248,22 @@
               <label v-if="shareholderErrors.identification_number" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.identification_number }}</span></label>
             </fieldset>
           </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="fieldset">
+              <span class="fieldset-legend">Gender (optional)</span>
+              <select v-model="shareholderForm.gender" class="select w-full">
+                <option value="">Not specified</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label class="fieldset">
+              <span class="fieldset-legend">Date of birth (optional)</span>
+              <input v-model="shareholderForm.date_of_birth" type="date" class="input w-full" />
+            </label>
+          </div>
+          <p class="text-xs text-base-content/70">These details are used when you select a group with gender or age requirements.</p>
           <fieldset class="fieldset">
             <legend class="fieldset-legend">ID Document <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
             <input
@@ -369,7 +385,11 @@ const shareholderDeleting = ref(null);
 const shareholderSubmitting = ref(false);
 const shareholderError = ref('');
 const editingShareholder = ref(null);
-const shareholderForm = reactive({ firstname: '', middlename: '', lastname: '', share_percentage: '', nationality: '', identification_type: '', identification_number: '', file: null });
+const blankShareholder = () => ({
+  firstname: '', middlename: '', lastname: '', share_percentage: '', nationality: '',
+  gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: null,
+});
+const shareholderForm = reactive(blankShareholder());
 const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', identification_type: '', identification_number: '' });
 
 const totalShares = computed(() => shareholders.value.reduce((sum, s) => sum + parseFloat(s.share_percentage ?? 0), 0));
@@ -391,12 +411,14 @@ const openShareholderModal = (shareholder = null) => {
     shareholderForm.middlename = shareholder.middlename ?? '';
     shareholderForm.lastname = shareholder.lastname;
     shareholderForm.share_percentage = shareholder.share_percentage;
+    shareholderForm.gender = shareholder.gender ?? '';
+    shareholderForm.date_of_birth = shareholder.date_of_birth ?? '';
     shareholderForm.nationality = shareholder.nationality;
     shareholderForm.identification_type = shareholder.identification_type;
     shareholderForm.identification_number = shareholder.identification_number;
     shareholderForm.file = null;
   } else {
-    Object.assign(shareholderForm, { firstname: '', middlename: '', lastname: '', share_percentage: '', nationality: '', identification_type: '', identification_number: '', file: null });
+    Object.assign(shareholderForm, blankShareholder());
   }
   const inp = document.getElementById('shareholder_file_input');
   if (inp) inp.value = '';
@@ -420,6 +442,8 @@ const submitShareholder = async () => {
     firstname: shareholderForm.firstname,
     lastname: shareholderForm.lastname,
     share_percentage: shareholderForm.share_percentage,
+    gender: shareholderForm.gender || null,
+    date_of_birth: shareholderForm.date_of_birth || null,
     nationality: shareholderForm.nationality,
     identification_type: shareholderForm.identification_type,
     identification_number: shareholderForm.identification_number,
