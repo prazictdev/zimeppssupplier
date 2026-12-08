@@ -32,7 +32,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold truncate">{{ d.firstname }} {{ d.middlename ? d.middlename + ' ' : '' }}{{ d.lastname }}</p>
-              <p class="text-xs text-base-content/50">{{ d.nationality }} &middot; {{ d.gender }} &middot; ID: {{ d.national_id }}</p>
+              <p class="text-xs text-base-content/50">{{ d.nationality }} &middot; {{ d.gender }} &middot; {{ idTypeLabel(d.identification_type ?? 'national_id') }}: {{ d.national_id }}</p>
             </div>
             <button
               v-if="d.file_url"
@@ -176,7 +176,7 @@
               <label v-if="directorErrors.date_of_birth" class="label"><span class="label-text-alt text-error">{{ directorErrors.date_of_birth }}</span></label>
             </fieldset>
           </div>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-3">
             <fieldset class="fieldset">
               <legend class="fieldset-legend">Nationality <span class="text-error">*</span></legend>
               <select v-model="directorForm.nationality" :class="['select select-bordered w-full', directorErrors.nationality ? 'select-error' : '']">
@@ -190,8 +190,20 @@
               </select>
               <label v-if="directorErrors.nationality" class="label"><span class="label-text-alt text-error">{{ directorErrors.nationality }}</span></label>
             </fieldset>
+          </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <fieldset class="fieldset">
-              <legend class="fieldset-legend">National ID <span class="text-error">*</span></legend>
+              <legend class="fieldset-legend">ID Type <span class="text-error">*</span></legend>
+              <select v-model="directorForm.identification_type" :class="['select select-bordered w-full', directorErrors.identification_type ? 'select-error' : '']">
+                <option value="">Select type</option>
+                <option value="national_id">National ID</option>
+                <option value="passport">Passport</option>
+                <option value="drivers_license">Driver's License</option>
+              </select>
+              <label v-if="directorErrors.identification_type" class="label"><span class="label-text-alt text-error">{{ directorErrors.identification_type }}</span></label>
+            </fieldset>
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">ID Number <span class="text-error">*</span></legend>
               <input v-model.trim="directorForm.national_id" type="text" :class="['input input-bordered w-full', directorErrors.national_id ? 'input-error' : '']" placeholder="e.g. 63-123456A78" />
               <label v-if="directorErrors.national_id" class="label"><span class="label-text-alt text-error">{{ directorErrors.national_id }}</span></label>
             </fieldset>
@@ -376,8 +388,8 @@ const directorDeleting = ref(null);
 const directorSubmitting = ref(false);
 const directorError = ref('');
 const editingDirector = ref(null);
-const directorForm = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: null });
-const directorErrors = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: '' });
+const directorForm = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', identification_type: 'national_id', national_id: '', file: null });
+const directorErrors = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', identification_type: '', national_id: '', file: '' });
 const maxBirthDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
 const idTypeLabel = (type) => ({ national_id: 'National ID', passport: 'Passport', drivers_license: "Driver's License" }[type] ?? type);
@@ -420,10 +432,11 @@ const openDirectorModal = (director = null) => {
     directorForm.gender = director.gender;
     directorForm.date_of_birth = director.date_of_birth ?? '';
     directorForm.nationality = director.nationality ?? '';
+    directorForm.identification_type = director.identification_type ?? 'national_id';
     directorForm.national_id = director.national_id;
     directorForm.file = null;
   } else {
-    Object.assign(directorForm, { firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: null });
+    Object.assign(directorForm, { firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', identification_type: 'national_id', national_id: '', file: null });
   }
   const inp = document.getElementById('director_file_input');
   if (inp) inp.value = '';
@@ -439,6 +452,7 @@ const submitDirector = async () => {
   if (!directorForm.gender) { directorErrors.gender = 'Required'; valid = false; }
   if (!directorForm.date_of_birth) { directorErrors.date_of_birth = 'Required'; valid = false; }
   if (!directorForm.nationality) { directorErrors.nationality = 'Required'; valid = false; }
+  if (!directorForm.identification_type) { directorErrors.identification_type = 'Required'; valid = false; }
   if (!directorForm.national_id) { directorErrors.national_id = 'Required'; valid = false; }
   if (!directorForm.file && !editingDirector.value?.file_name) { directorErrors.file = 'An ID document is required'; valid = false; }
   if (!valid) return;
@@ -450,6 +464,7 @@ const submitDirector = async () => {
     gender: directorForm.gender,
     date_of_birth: directorForm.date_of_birth,
     nationality: directorForm.nationality,
+    identification_type: directorForm.identification_type,
     national_id: directorForm.national_id,
     ...(directorForm.middlename && { middlename: directorForm.middlename }),
     ...(directorForm.file && { file: directorForm.file }),
