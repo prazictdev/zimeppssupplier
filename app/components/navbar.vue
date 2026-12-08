@@ -20,11 +20,11 @@
     </div>
 
     <div class="navbar-end flex-none gap-1.5">
-      <NuxtLink v-if="canViewOpportunities" to="/supplieropportunities" class="btn btn-sm">
+      <NuxtLink v-if="hasCompletedOrganisationSetup && canViewOpportunities" to="/supplieropportunities" class="btn btn-sm">
         <Icon name="lucide:search" class="h-4 w-4" />
         <span class="hidden xl:inline">Find opportunities</span>
       </NuxtLink>
-      <button v-if="upgradable && canViewRegistrations" class="btn btn-outline btn-sm gap-1.5" @click="upgradeModal?.open()">
+      <button v-if="hasCompletedOrganisationSetup && upgradable && canViewRegistrations" class="btn btn-outline btn-sm gap-1.5" @click="upgradeModal?.open()">
         <Icon name="lucide:arrow-up-circle" class="h-4 w-4" />
         <span class="hidden md:inline">Upgrade supplier group</span><span class="md:hidden">Upgrade</span>
       </button>
@@ -56,6 +56,7 @@ const { can } = useAbility()
 const upgradeModal = ref(null)
 const userData = computed(() => user.value?.data?.user ?? null)
 const company = computed(() => user.value?.data?.company ?? null)
+const hasCompletedOrganisationSetup = computed(() => user.value?.data?.profile_complete === true)
 const upgradable = computed(() => user.value?.data?.upgradable ?? false)
 const canViewRegistrations = computed(() => can('can.access.myregistrations'))
 const canViewOpportunities = computed(() => can('can.access.supplieropportunities'))
