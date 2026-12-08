@@ -16,7 +16,13 @@
         <legend class="sr-only">Choose affirmative groups</legend>
         <article v-for="group in groups" :key="group.uuid" class="rounded-box border border-base-300 bg-base-100 p-4">
           <label class="flex items-start gap-3">
-            <input :checked="selected.includes(group.uuid)" type="checkbox" class="checkbox checkbox-primary mt-0.5" @change="selectGroup(group.uuid, $event.target.checked)" />
+            <input
+              :checked="selected.includes(group.uuid)"
+              :disabled="group.eligibility?.eligible === false"
+              type="checkbox"
+              class="checkbox checkbox-primary mt-0.5"
+              @change="selectGroup(group, $event.target.checked)"
+            />
             <span>
               <span class="block font-semibold">{{ group.name }}</span>
               <span v-if="group.description" class="mt-1 block text-sm text-base-content/70">{{ group.description }}</span>
@@ -36,6 +42,10 @@
               <span v-else>{{ rule.label }} <span class="text-base-content/70">· Document required</span></span>
             </li>
           </ul>
+          <div v-if="group.eligibility?.eligible === false" role="alert" class="alert alert-warning alert-soft mt-3 text-sm">
+            <Icon name="lucide:circle-alert" class="h-4 w-4 shrink-0" />
+            <span>{{ group.eligibility.message }}</span>
+          </div>
         </article>
         <p v-if="!groups.length" class="text-sm text-base-content/70">There are no active affirmative groups.</p>
         <label class="flex items-center gap-3 rounded-box border border-base-300 bg-base-100 p-4">
@@ -81,14 +91,19 @@ async function load() {
   }
 }
 
-function selectGroup(uuid, checked) {
+function selectGroup(group, checked) {
   errors.value = [];
+  if (checked && group.eligibility?.eligible === false) {
+    errors.value = [group.eligibility.message || `${group.name}: your saved shareholders do not meet the ownership requirement.`];
+    return;
+  }
+
   if (checked) {
     none.value = false;
-    selected.value = [...selected.value, uuid];
+    selected.value = [...selected.value, group.uuid];
   } else {
-    selected.value = selected.value.filter(id => id !== uuid);
-    delete evidence[uuid];
+    selected.value = selected.value.filter(id => id !== group.uuid);
+    delete evidence[group.uuid];
   }
 }
 
