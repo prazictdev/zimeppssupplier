@@ -22,7 +22,7 @@
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto rounded-2xl">
-        <div class="mx-auto max-w-5xl px-1 pb-2 sm:px-2 lg:px-4">
+        <div :class="step === 2 ? 'w-full pb-2' : 'mx-auto max-w-5xl px-1 pb-2 sm:px-2 lg:px-4'">
 
           <!-- Server error -->
           <div v-if="serverError" role="alert" class="alert alert-error alert-soft mb-6">

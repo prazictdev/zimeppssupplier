@@ -167,7 +167,15 @@
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <fieldset class="fieldset">
               <legend class="fieldset-legend">Nationality <span class="text-error">*</span></legend>
-              <input v-model.trim="directorForm.nationality" type="text" :class="['input input-bordered w-full', directorErrors.nationality ? 'input-error' : '']" placeholder="e.g. Zimbabwean" />
+              <select v-model="directorForm.nationality" :class="['select select-bordered w-full', directorErrors.nationality ? 'select-error' : '']">
+                <option value="">Select nationality</option>
+                <option v-if="isUnlistedNationality(directorForm.nationality)" :value="directorForm.nationality">
+                  {{ directorForm.nationality }}
+                </option>
+                <option v-for="country in countryOptions" :key="country.value" :value="country.value">
+                  {{ country.label }}
+                </option>
+              </select>
               <label v-if="directorErrors.nationality" class="label"><span class="label-text-alt text-error">{{ directorErrors.nationality }}</span></label>
             </fieldset>
             <fieldset class="fieldset">
@@ -240,7 +248,15 @@
             </fieldset>
             <fieldset class="fieldset">
               <legend class="fieldset-legend">Nationality <span class="text-error">*</span></legend>
-              <input v-model.trim="shareholderForm.nationality" type="text" :class="['input input-bordered w-full', shareholderErrors.nationality ? 'input-error' : '']" placeholder="e.g. Zimbabwean" />
+              <select v-model="shareholderForm.nationality" :class="['select select-bordered w-full', shareholderErrors.nationality ? 'select-error' : '']">
+                <option value="">Select nationality</option>
+                <option v-if="isUnlistedNationality(shareholderForm.nationality)" :value="shareholderForm.nationality">
+                  {{ shareholderForm.nationality }}
+                </option>
+                <option v-for="country in countryOptions" :key="country.value" :value="country.value">
+                  {{ country.label }}
+                </option>
+              </select>
               <label v-if="shareholderErrors.nationality" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.nationality }}</span></label>
             </fieldset>
           </div>
@@ -329,6 +345,9 @@ const directorErrors = reactive({ firstname: '', middlename: '', lastname: '', g
 const maxBirthDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
 const idTypeLabel = (type) => ({ national_id: 'National ID', passport: 'Passport', drivers_license: "Driver's License" }[type] ?? type);
+const isUnlistedNationality = (nationality) => Boolean(
+  nationality && !countryOptions.some((country) => country.value === nationality),
+);
 
 const loadDirectors = async () => {
   if (!props.companyId) return;
