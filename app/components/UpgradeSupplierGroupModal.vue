@@ -124,35 +124,47 @@
                 </div>
                 <div class="divider my-1" />
                 <div class="flex justify-between text-base font-bold">
-                  <span>Upgrade invoice total</span>
+                  <span>{{ isFreeUpgrade ? 'Amount due' : 'Upgrade invoice total' }}</span>
                   <span class="text-warning">{{ preview.selected_currency?.code }} {{ formatNum(preview.total) }}</span>
                 </div>
               </div>
             </div>
 
             <!-- Warning conditions -->
-            <div class="rounded-xl border border-error/30 bg-error/5 p-4 space-y-2">
-              <div class="flex items-center gap-2 text-error font-semibold text-sm">
-                <Icon name="lucide:triangle-alert" class="h-4 w-4 shrink-0" />
-                Important — Please read before proceeding
+            <div
+              class="alert items-start"
+              :class="isFreeUpgrade ? 'alert-success' : 'alert-error'"
+            >
+              <Icon :name="isFreeUpgrade ? 'lucide:circle-check' : 'lucide:triangle-alert'" class="h-4 w-4 shrink-0 mt-0.5" />
+              <div class="space-y-2">
+                <p class="font-semibold text-sm">
+                  {{ isFreeUpgrade ? 'No payment is required' : 'Important — Please read before proceeding' }}
+                </p>
+                <ul v-if="isFreeUpgrade" class="text-sm space-y-1.5 ml-4 list-disc">
+                  <li>Your supplier group will be upgraded immediately when you confirm.</li>
+                  <li>No invoice will be generated and your registrations will not be locked.</li>
+                  <li>Once confirmed, you <strong>cannot reverse or downgrade</strong> to a lower supplier group.</li>
+                </ul>
+                <ul v-else class="text-sm space-y-1.5 ml-4 list-disc">
+                  <li>An upgrade invoice of <strong>{{ preview.selected_currency?.code }} {{ formatNum(preview.total) }}</strong> will be generated immediately.</li>
+                  <li>All <strong>{{ preview.billed_count }} existing registration(s)</strong> for {{ currentYear }} will be <strong>locked</strong> until the upgrade invoice is fully settled.</li>
+                  <li>Once confirmed, you <strong>cannot reverse or downgrade</strong> to a lower supplier group.</li>
+                </ul>
               </div>
-              <ul class="text-sm text-error/80 space-y-1.5 ml-6 list-disc">
-                <li>An upgrade invoice of <strong>{{ preview.selected_currency?.code }} {{ formatNum(preview.total) }}</strong> will be generated immediately.</li>
-                <li>All <strong>{{ preview.billed_count }} existing registration(s)</strong> for {{ currentYear }} will be <strong>locked</strong> until the upgrade invoice is fully settled.</li>
-                <li>Once confirmed, you <strong>cannot reverse or downgrade</strong> to a lower supplier group.</li>
-              </ul>
             </div>
 
             <!-- Acceptance checkbox -->
             <label class="flex items-start gap-3 cursor-pointer">
               <input v-model="accepted" type="checkbox" class="checkbox checkbox-warning mt-0.5 shrink-0" />
               <span class="text-sm text-base-content/70">
-                I understand that this action is irreversible, my registrations will be locked until the upgrade invoice is paid, and I accept these conditions.
+                {{ isFreeUpgrade
+                  ? 'I understand that this upgrade takes effect immediately and cannot be reversed or downgraded.'
+                  : 'I understand that this action is irreversible, my registrations will be locked until the upgrade invoice is paid, and I accept these conditions.' }}
               </span>
             </label>
 
             <!-- Currency selector -->
-            <div class="form-control">
+            <div v-if="!isFreeUpgrade" class="form-control">
               <label class="label pb-1">
                 <span class="label-text text-xs font-medium uppercase tracking-wide text-base-content/50">Payment Currency</span>
               </label>
@@ -165,13 +177,14 @@
           <div class="modal-action mt-6">
             <button class="btn btn-ghost" :disabled="submitting" @click="step = 1">Back</button>
             <button
-              class="btn btn-error gap-2"
+              class="btn gap-2"
+              :class="isFreeUpgrade ? 'btn-success' : 'btn-error'"
               :disabled="!accepted || submitting"
               @click="confirm"
             >
               <span v-if="submitting" class="loading loading-spinner loading-xs" />
               <template v-else>
-                <Icon name="lucide:lock" class="h-4 w-4" />
+                <Icon :name="isFreeUpgrade ? 'lucide:circle-check' : 'lucide:lock'" class="h-4 w-4" />
                 Confirm Upgrade
               </template>
             </button>
@@ -204,6 +217,7 @@ const selectedGroup = ref(null)
 const selectedCurrencyId = ref(null)
 const currencies = ref([])
 const currentYear = new Date().getFullYear()
+const isFreeUpgrade = computed(() => Number(preview.value?.total ?? 0) <= 0)
 
 async function open() {
   accepted.value = false
@@ -266,7 +280,18 @@ async function confirm() {
   if (res?.status) {
     close()
     emit('upgraded', res.data)
-    await navigateTo(`/invoice/upgrade/${res.data.uuid}`)
+    if (res.data?.upgrade_completed) {
+      toast.success({
+        title: 'Supplier group upgraded',
+        message: res.message ?? 'Your supplier group was upgraded successfully. No payment was required.',
+        position: 'topRight',
+        layout: 2,
+      })
+      return
+    }
+
+    const invoiceUuid = res.data?.invoice?.uuid
+    if (invoiceUuid) await navigateTo(`/invoice/upgrade/${invoiceUuid}`)
   } else {
     toast.error({
       title: 'Could not initiate upgrade',
