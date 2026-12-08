@@ -332,6 +332,29 @@
       <form method="dialog" class="modal-backdrop"><button>close</button></form>
     </dialog>
 
+    <!-- ID document preview -->
+    <dialog id="stakeholder_document_modal" class="modal" @close="clearDocumentPreview">
+      <div class="modal-box flex h-[85vh] w-[calc(100%-2rem)] max-w-6xl flex-col overflow-hidden p-0">
+        <div class="flex shrink-0 items-center justify-between gap-4 border-b border-base-200 px-5 py-4">
+          <div class="min-w-0">
+            <h3 class="font-bold text-base-content">Attached document</h3>
+            <p class="truncate text-xs text-base-content/50">{{ documentPreview.name }}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-circle btn-sm" aria-label="Close document preview" @click="closeDocumentPreview">
+            <Icon name="lucide:x" class="h-5 w-5" />
+          </button>
+        </div>
+        <iframe
+          v-if="documentPreview.url"
+          :src="documentPreview.url"
+          :title="documentPreview.name || 'Attached document preview'"
+          class="min-h-0 w-full flex-1 bg-base-200"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+      <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
+
   </div>
 </template>
 
@@ -360,11 +383,21 @@ const idTypeLabel = (type) => ({ national_id: 'National ID', passport: 'Passport
 const isUnlistedNationality = (nationality) => Boolean(
   nationality && !countryOptions.some((country) => country.value === nationality),
 );
-const viewDocument = (record) => {
+const documentPreview = reactive({ url: '', name: '' });
+const viewDocument = async (record) => {
   if (!record?.file_url) return;
 
-  const documentWindow = window.open(record.file_url, '_blank', 'noopener,noreferrer');
-  if (documentWindow) documentWindow.opener = null;
+  documentPreview.url = record.file_url;
+  documentPreview.name = record.file_name || 'ID document';
+  await nextTick();
+  document.getElementById('stakeholder_document_modal')?.showModal();
+};
+const closeDocumentPreview = () => {
+  document.getElementById('stakeholder_document_modal')?.close();
+};
+const clearDocumentPreview = () => {
+  documentPreview.url = '';
+  documentPreview.name = '';
 };
 
 const loadDirectors = async () => {
