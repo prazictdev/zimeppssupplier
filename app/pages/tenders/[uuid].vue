@@ -385,6 +385,8 @@
               </div>
             </section>
 
+            <TenderClarificationAndVisits :deadline="tender.clarification_deadline" :visits="tender.site_visits" />
+
             <section v-if="tender.fees?.administration_fee || tender.fees?.bid_security" class="card card-border bg-base-100 shadow-sm">
               <div class="card-body gap-3 p-5">
                 <h2 class="font-bold">Tender fees</h2>

@@ -97,6 +97,8 @@
             </p>
           </section>
 
+          <TenderClarificationAndVisits :deadline="tender.clarification_deadline" :visits="tender.site_visits" />
+
           <section class="rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">

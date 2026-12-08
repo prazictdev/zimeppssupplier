@@ -117,19 +117,9 @@ defineEmits(['close'])
 
 const route = useRoute()
 const { user } = useSanctumAuth()
-const { can } = useAbility()
 const { logoutUser } = useAuthHelper()
 
-const modules = ref([])
-if (user.value) {
-  modules.value = user.value.data.modules ?? []
-}
-const visibleModules = computed(() => modules.value
-  .map(module => ({
-    ...module,
-    submodules: (module.submodules ?? []).filter(submodule => can(submodule.default_permission)),
-  }))
-  .filter(module => module.submodules.length > 0))
+const visibleModules = computed(() => user.value?.data?.modules ?? [])
 
 const imgUrl = ref('/img/nationalemblem.png')
 const showLogoImage = ref(true)
