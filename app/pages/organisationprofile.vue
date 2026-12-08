@@ -146,6 +146,7 @@
                 <tr class="text-xs text-base-content/50 uppercase">
                   <th>Name</th>
                   <th class="hidden sm:table-cell">Gender</th>
+                  <th class="hidden md:table-cell">Nationality</th>
                   <th class="hidden md:table-cell">National ID</th>
                   <th>Status</th>
                   <th class="hidden md:table-cell">ID Document</th>
@@ -155,9 +156,10 @@
                 <tr v-for="d in directors" :key="d.id" class="hover">
                   <td>
                     <p class="font-medium text-sm">{{ fullName(d) }}</p>
-                    <p class="text-xs text-base-content/50 sm:hidden">{{ d.gender ?? '—' }} · {{ d.national_id ?? '—' }}</p>
+                    <p class="text-xs text-base-content/50 sm:hidden">{{ d.nationality ?? '—' }} · {{ d.gender ?? '—' }} · {{ d.national_id ?? '—' }}</p>
                   </td>
                   <td class="hidden sm:table-cell text-sm text-base-content/70">{{ d.gender ?? '—' }}</td>
+                  <td class="hidden md:table-cell text-sm text-base-content/70">{{ d.nationality ?? '—' }}</td>
                   <td class="hidden md:table-cell text-sm font-mono text-base-content/70">{{ d.national_id ?? '—' }}</td>
                   <td>
                     <span class="badge badge-sm" :class="reviewBadge(d.status)">{{ reviewLabel(d.status) }}</span>

@@ -32,7 +32,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-semibold truncate">{{ d.firstname }} {{ d.middlename ? d.middlename + ' ' : '' }}{{ d.lastname }}</p>
-              <p class="text-xs text-base-content/50">{{ d.gender }} &middot; ID: {{ d.national_id }}</p>
+              <p class="text-xs text-base-content/50">{{ d.nationality }} &middot; {{ d.gender }} &middot; ID: {{ d.national_id }}</p>
             </div>
             <span v-if="d.file_name" class="badge badge-xs badge-ghost gap-1 shrink-0">
               <Icon name="lucide:paperclip" class="w-3 h-3" />
@@ -159,20 +159,33 @@
               <label v-if="directorErrors.gender" class="label"><span class="label-text-alt text-error">{{ directorErrors.gender }}</span></label>
             </fieldset>
             <fieldset class="fieldset">
+              <legend class="fieldset-legend">Date of Birth <span class="text-error">*</span></legend>
+              <input v-model="directorForm.date_of_birth" type="date" :max="maxBirthDate" :class="['input input-bordered w-full', directorErrors.date_of_birth ? 'input-error' : '']" />
+              <label v-if="directorErrors.date_of_birth" class="label"><span class="label-text-alt text-error">{{ directorErrors.date_of_birth }}</span></label>
+            </fieldset>
+          </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Nationality <span class="text-error">*</span></legend>
+              <input v-model.trim="directorForm.nationality" type="text" :class="['input input-bordered w-full', directorErrors.nationality ? 'input-error' : '']" placeholder="e.g. Zimbabwean" />
+              <label v-if="directorErrors.nationality" class="label"><span class="label-text-alt text-error">{{ directorErrors.nationality }}</span></label>
+            </fieldset>
+            <fieldset class="fieldset">
               <legend class="fieldset-legend">National ID <span class="text-error">*</span></legend>
               <input v-model.trim="directorForm.national_id" type="text" :class="['input input-bordered w-full', directorErrors.national_id ? 'input-error' : '']" placeholder="e.g. 63-123456A78" />
               <label v-if="directorErrors.national_id" class="label"><span class="label-text-alt text-error">{{ directorErrors.national_id }}</span></label>
             </fieldset>
           </div>
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">ID Document <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
+            <legend class="fieldset-legend">ID Document <span class="text-error">*</span> <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
             <input
               id="director_file_input"
               type="file"
-              class="file-input file-input-bordered w-full"
+              :class="['file-input file-input-bordered w-full', directorErrors.file ? 'file-input-error' : '']"
               accept=".pdf,.jpg,.jpeg,.png"
               @change="(e) => directorForm.file = e.target.files[0] ?? null"
             />
+            <label v-if="directorErrors.file" class="label"><span class="label-text-alt text-error">{{ directorErrors.file }}</span></label>
             <p v-if="editingDirector?.file_name && !directorForm.file" class="text-xs text-base-content/50 mt-1">
               Current: {{ editingDirector.file_name }} — upload a new file to replace it.
             </p>
@@ -259,20 +272,22 @@
               </select>
             </label>
             <label class="fieldset">
-              <span class="fieldset-legend">Date of birth (optional)</span>
-              <input v-model="shareholderForm.date_of_birth" type="date" class="input w-full" />
+              <span class="fieldset-legend">Date of Birth <span class="text-error">*</span></span>
+              <input v-model="shareholderForm.date_of_birth" type="date" :max="maxBirthDate" :class="['input w-full', shareholderErrors.date_of_birth ? 'input-error' : '']" />
+              <span v-if="shareholderErrors.date_of_birth" class="label-text-alt text-error">{{ shareholderErrors.date_of_birth }}</span>
             </label>
           </div>
           <p class="text-xs text-base-content/70">These details are used when you select a group with gender or age requirements.</p>
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">ID Document <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
+            <legend class="fieldset-legend">ID Document <span class="text-error">*</span> <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
             <input
               id="shareholder_file_input"
               type="file"
-              class="file-input file-input-bordered w-full"
+              :class="['file-input file-input-bordered w-full', shareholderErrors.file ? 'file-input-error' : '']"
               accept=".pdf,.jpg,.jpeg,.png"
               @change="(e) => shareholderForm.file = e.target.files[0] ?? null"
             />
+            <label v-if="shareholderErrors.file" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.file }}</span></label>
             <p v-if="editingShareholder?.file_name && !shareholderForm.file" class="text-xs text-base-content/50 mt-1">
               Current: {{ editingShareholder.file_name }} — upload a new file to replace it.
             </p>
@@ -309,8 +324,9 @@ const directorDeleting = ref(null);
 const directorSubmitting = ref(false);
 const directorError = ref('');
 const editingDirector = ref(null);
-const directorForm = reactive({ firstname: '', middlename: '', lastname: '', gender: '', national_id: '', file: null });
-const directorErrors = reactive({ firstname: '', middlename: '', lastname: '', gender: '', national_id: '' });
+const directorForm = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: null });
+const directorErrors = reactive({ firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: '' });
+const maxBirthDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
 const idTypeLabel = (type) => ({ national_id: 'National ID', passport: 'Passport', drivers_license: "Driver's License" }[type] ?? type);
 
@@ -331,10 +347,12 @@ const openDirectorModal = (director = null) => {
     directorForm.middlename = director.middlename ?? '';
     directorForm.lastname = director.lastname;
     directorForm.gender = director.gender;
+    directorForm.date_of_birth = director.date_of_birth ?? '';
+    directorForm.nationality = director.nationality ?? '';
     directorForm.national_id = director.national_id;
     directorForm.file = null;
   } else {
-    Object.assign(directorForm, { firstname: '', middlename: '', lastname: '', gender: '', national_id: '', file: null });
+    Object.assign(directorForm, { firstname: '', middlename: '', lastname: '', gender: '', date_of_birth: '', nationality: '', national_id: '', file: null });
   }
   const inp = document.getElementById('director_file_input');
   if (inp) inp.value = '';
@@ -348,7 +366,10 @@ const submitDirector = async () => {
   if (!directorForm.firstname) { directorErrors.firstname = 'Required'; valid = false; }
   if (!directorForm.lastname) { directorErrors.lastname = 'Required'; valid = false; }
   if (!directorForm.gender) { directorErrors.gender = 'Required'; valid = false; }
+  if (!directorForm.date_of_birth) { directorErrors.date_of_birth = 'Required'; valid = false; }
+  if (!directorForm.nationality) { directorErrors.nationality = 'Required'; valid = false; }
   if (!directorForm.national_id) { directorErrors.national_id = 'Required'; valid = false; }
+  if (!directorForm.file && !editingDirector.value?.file_name) { directorErrors.file = 'An ID document is required'; valid = false; }
   if (!valid) return;
 
   directorSubmitting.value = true;
@@ -356,6 +377,8 @@ const submitDirector = async () => {
     firstname: directorForm.firstname,
     lastname: directorForm.lastname,
     gender: directorForm.gender,
+    date_of_birth: directorForm.date_of_birth,
+    nationality: directorForm.nationality,
     national_id: directorForm.national_id,
     ...(directorForm.middlename && { middlename: directorForm.middlename }),
     ...(directorForm.file && { file: directorForm.file }),
@@ -390,7 +413,7 @@ const blankShareholder = () => ({
   gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: null,
 });
 const shareholderForm = reactive(blankShareholder());
-const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', identification_type: '', identification_number: '' });
+const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', date_of_birth: '', identification_type: '', identification_number: '', file: '' });
 
 const totalShares = computed(() => shareholders.value.reduce((sum, s) => sum + parseFloat(s.share_percentage ?? 0), 0));
 
@@ -433,8 +456,10 @@ const submitShareholder = async () => {
   if (!shareholderForm.lastname) { shareholderErrors.lastname = 'Required'; valid = false; }
   if (!shareholderForm.share_percentage) { shareholderErrors.share_percentage = 'Required'; valid = false; }
   if (!shareholderForm.nationality) { shareholderErrors.nationality = 'Required'; valid = false; }
+  if (!shareholderForm.date_of_birth) { shareholderErrors.date_of_birth = 'Required'; valid = false; }
   if (!shareholderForm.identification_type) { shareholderErrors.identification_type = 'Required'; valid = false; }
   if (!shareholderForm.identification_number) { shareholderErrors.identification_number = 'Required'; valid = false; }
+  if (!shareholderForm.file && !editingShareholder.value?.file_name) { shareholderErrors.file = 'An ID document is required'; valid = false; }
   if (!valid) return;
 
   shareholderSubmitting.value = true;
@@ -443,7 +468,7 @@ const submitShareholder = async () => {
     lastname: shareholderForm.lastname,
     share_percentage: shareholderForm.share_percentage,
     gender: shareholderForm.gender || null,
-    date_of_birth: shareholderForm.date_of_birth || null,
+    date_of_birth: shareholderForm.date_of_birth,
     nationality: shareholderForm.nationality,
     identification_type: shareholderForm.identification_type,
     identification_number: shareholderForm.identification_number,
