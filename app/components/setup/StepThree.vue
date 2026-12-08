@@ -67,19 +67,30 @@
           </div>
 
           <!-- Uploaded file row -->
-          <div v-if="uploadedMap[doc.document_id]" class="flex items-center gap-3 px-4 py-3 text-sm">
+          <div v-if="uploadedMap[doc.document_id]" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm sm:flex-nowrap">
             <Icon name="lucide:paperclip" class="w-4 h-4 text-base-content/40 shrink-0" />
             <span class="truncate text-base-content/70">{{ uploadedMap[doc.document_id].file_name }}</span>
             <span class="text-xs text-base-content/40 shrink-0">{{ formatBytes(uploadedMap[doc.document_id].file_size) }}</span>
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs text-error ml-auto shrink-0"
-              :disabled="uploadingId === doc.document_id"
-              @click="removeDoc(doc.document_id)"
-            >
-              <Icon name="lucide:trash-2" class="w-3.5 h-3.5" />
-              Remove
-            </button>
+            <div class="ml-auto flex shrink-0 items-center gap-1">
+              <button
+                v-if="uploadedMap[doc.document_id].file_url"
+                type="button"
+                class="btn btn-ghost btn-xs"
+                @click="viewDocument(uploadedMap[doc.document_id])"
+              >
+                <Icon name="lucide:eye" class="h-3.5 w-3.5" />
+                View Document
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-xs text-error"
+                :disabled="uploadingId === doc.document_id"
+                @click="removeDoc(doc.document_id)"
+              >
+                <Icon name="lucide:trash-2" class="w-3.5 h-3.5" />
+                Remove
+              </button>
+            </div>
           </div>
 
           <!-- Upload area -->
@@ -123,6 +134,28 @@
         </div>
       </div>
     </div>
+
+    <dialog id="company_document_preview_modal" class="modal" @close="clearDocumentPreview">
+      <div class="modal-box flex h-[85vh] w-[calc(100%-2rem)] max-w-6xl flex-col overflow-hidden p-0">
+        <div class="flex shrink-0 items-center justify-between gap-4 border-b border-base-200 px-5 py-4">
+          <div class="min-w-0">
+            <h3 class="font-bold text-base-content">Uploaded document</h3>
+            <p class="truncate text-xs text-base-content/50">{{ documentPreview.name }}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-circle btn-sm" aria-label="Close document preview" @click="closeDocumentPreview">
+            <Icon name="lucide:x" class="h-5 w-5" />
+          </button>
+        </div>
+        <iframe
+          v-if="documentPreview.url"
+          :src="documentPreview.url"
+          :title="documentPreview.name || 'Uploaded document preview'"
+          class="min-h-0 w-full flex-1 bg-base-200"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+      <form method="dialog" class="modal-backdrop"><button>close</button></form>
+    </dialog>
   </div>
 </template>
 
@@ -147,6 +180,7 @@ const uploadingId = ref(null);
 const uploadErrors = reactive({});
 const selectedGroupId = ref(null);
 const requirementGroups = ref([]);
+const documentPreview = reactive({ url: '', name: '' });
 
 const uploadedMap = computed(() =>
   Object.fromEntries(uploadedDocs.value.map((d) => [d.document_id, d]))
@@ -177,6 +211,24 @@ const formatBytes = (bytes) => {
 
 const openFilePicker = (documentId) => {
   document.getElementById(`file-${documentId}`)?.click();
+};
+
+const viewDocument = async (record) => {
+  if (!record?.file_url) return;
+
+  documentPreview.url = record.file_url;
+  documentPreview.name = record.file_name || 'Uploaded document';
+  await nextTick();
+  document.getElementById('company_document_preview_modal')?.showModal();
+};
+
+const closeDocumentPreview = () => {
+  document.getElementById('company_document_preview_modal')?.close();
+};
+
+const clearDocumentPreview = () => {
+  documentPreview.url = '';
+  documentPreview.name = '';
 };
 
 const load = async () => {
