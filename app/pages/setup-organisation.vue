@@ -117,11 +117,14 @@
           <p v-if="step === 4 && !step4Ref?.isStepComplete" class="text-sm text-base-content/50">
             Add at least one bank account to continue.
           </p>
+          <p v-if="step === 2 && !step2Ref?.isStepComplete" class="text-xs text-base-content/60 sm:text-sm">
+            Add at least one shareholder and allocate their shares to continue.
+          </p>
           <button
             v-if="step < steps.length"
             type="button"
             class="btn btn-success gap-2"
-            :disabled="submitting || (step === 4 && !step4Ref?.isStepComplete)"
+            :disabled="submitting || (step === 2 && !step2Ref?.isStepComplete) || (step === 4 && !step4Ref?.isStepComplete)"
             @click="nextStep"
           >
             <span v-if="submitting && step === 1" class="loading loading-spinner loading-xs"></span>
@@ -248,6 +251,10 @@ const validateStep = () => {
     missing.forEach((d) => {
       validationErrors.value.push(`"${d.document?.name}" is required and has not been uploaded.`);
     });
+  }
+
+  if (step.value === 2 && !step2Ref.value?.isStepComplete) {
+    validationErrors.value.push('Add at least one shareholder and allocate their shares before continuing.');
   }
 
   return validationErrors.value.length === 0;

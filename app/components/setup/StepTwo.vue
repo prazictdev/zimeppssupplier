@@ -486,6 +486,7 @@ const shareholderForm = reactive(blankShareholder());
 const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', date_of_birth: '', identification_type: '', identification_number: '', file: '' });
 
 const totalShares = computed(() => shareholders.value.reduce((sum, s) => sum + parseFloat(s.share_percentage ?? 0), 0));
+const isStepComplete = computed(() => shareholders.value.length > 0);
 
 const loadShareholders = async () => {
   if (!props.companyId) return;
@@ -567,5 +568,5 @@ const load = async () => {
   await Promise.all([loadDirectors(), loadShareholders()]);
 };
 
-defineExpose({ load });
+defineExpose({ load, isStepComplete, totalShares });
 </script>
