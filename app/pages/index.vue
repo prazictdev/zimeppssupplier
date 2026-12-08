@@ -17,74 +17,44 @@
         <div class="pointer-events-none absolute -right-24 top-10 h-80 w-80 rounded-full border-[64px] border-white/55" />
         <div class="pointer-events-none absolute -left-20 bottom-24 h-56 w-56 rounded-full border-[44px] border-sky-200/35" />
 
-        <div class="app-shell relative px-5 pb-8 pt-14 sm:px-8 sm:pt-20 lg:pb-10 lg:pt-24">
-          <div class="grid gap-12 lg:grid-cols-[0.68fr_1.32fr] lg:items-center">
-            <div>
-              <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-sky-900/10 bg-white/75 px-3 py-1.5 text-xs font-bold text-[#163369] shadow-sm">
-                <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" /><span class="relative h-2 w-2 rounded-full bg-emerald-600" /></span>
-                {{ formatNumber(activeTenderCount) }} public opportunities open now
-              </div>
-
-              <p class="mb-3 text-sm font-bold tracking-wide text-emerald-700">ZePPs · Zimbabwe's public procurement platform</p>
-              <h1 class="max-w-xl text-3xl font-extrabold leading-[1.12] tracking-[-0.025em] text-[#101d3f] sm:text-4xl lg:text-[2.65rem]">
-                Find opportunities. Submit confidently. Win contracts.
-              </h1>
-              <p class="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-                Find government tenders that fit your business, prepare a compliant response and track your bid through to contract.
-              </p>
-
-              <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button type="button" class="btn h-12 border-[#182b67] bg-[#182b67] px-6 text-sm text-white hover:border-[#101d3f] hover:bg-[#101d3f]" @click="scrollToTenders">
-                  Browse opportunities <Icon name="lucide:arrow-right" class="h-4 w-4" />
-                </button>
-                <NuxtLink to="/register" class="btn btn-outline h-12 border-[#182b67]/35 bg-white/60 px-6 text-sm text-[#182b67] hover:border-[#182b67] hover:bg-white">
-                  Create supplier account
-                </NuxtLink>
-              </div>
-
-              <button type="button" class="group mt-7 hidden items-center gap-3 text-sm font-bold text-[#182b67] md:inline-flex" @click="scrollToHowItWorks">
-                <span class="flex h-10 w-10 items-center justify-center rounded-full border border-[#182b67]/25 bg-white transition group-hover:border-[#182b67] group-hover:shadow-md"><Icon name="lucide:play" class="ml-0.5 h-4 w-4" /></span>
-                See how ZePPs works
-              </button>
-            </div>
-
-            <div id="how-it-works" class="card card-border relative hidden scroll-mt-24 border-[#182b67]/20 bg-white/80 shadow-2xl shadow-sky-900/10 md:block">
-              <div class="card-body gap-0 p-6 sm:p-8 lg:p-9">
-              <div class="mb-9">
-                <div>
-                  <p class="text-sm font-semibold text-emerald-700">From opportunity to contract</p>
-                  <h2 class="mt-1 text-2xl font-black tracking-tight text-[#101d3f] sm:text-3xl">Your tender response journey</h2>
-                  <p class="mt-2 max-w-xl text-sm leading-6 text-slate-500">A clear path for suppliers responding to a public tender on ZePPs.</p>
+        <div class="app-shell relative px-5 pb-8 pt-8 sm:px-8 sm:pt-10 lg:pb-10 lg:pt-12">
+          <div id="how-it-works" class="relative scroll-mt-24">
+              <div class="mb-8">
+                <div class="mx-auto max-w-3xl text-center">
+                  <h2 class="text-2xl font-black tracking-tight text-[#101d3f] sm:text-3xl">Zimbabwe Electronic Public Procurement System</h2>
+                  <p class="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-600">ZePPS is Zimbabwe’s official digital platform for finding public procurement opportunities, preparing compliant bids and following the process through to contract award.</p>
                 </div>
               </div>
 
-              <div class="relative grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-5 sm:gap-3">
-                <div class="absolute left-[10%] right-[10%] top-10 hidden border-t-2 border-dashed border-[#182b67]/25 sm:block" />
+              <div class="relative grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-5 sm:gap-3">
+                <div class="absolute left-[10%] right-[10%] top-8 hidden border-t-2 border-dashed border-[#182b67]/20 sm:block" />
                 <div v-for="(stage, index) in procurementJourney" :key="stage.title" class="relative flex min-w-0 flex-col items-center text-center last:col-span-2 sm:last:col-span-1">
-                  <span class="relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-[6px] bg-white shadow-lg shadow-sky-900/10" :class="index % 2 === 0 ? 'border-[#182b67] text-[#182b67]' : 'border-emerald-600 text-emerald-700'">
-                    <Icon :name="stage.icon" class="h-7 w-7" />
-                    <span class="absolute -right-1 -top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-white px-1 text-xs font-black shadow ring-1 ring-slate-200">{{ index + 1 }}</span>
+                  <span class="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border-[5px] bg-white shadow-md shadow-sky-900/10" :class="index % 2 === 0 ? 'border-[#182b67] text-[#182b67]' : 'border-emerald-600 text-emerald-700'">
+                    <Icon :name="stage.icon" class="h-5 w-5" />
+                    <span class="absolute -right-1 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-white px-1 text-[11px] font-black shadow ring-1 ring-slate-200">{{ index + 1 }}</span>
                   </span>
-                  <p class="mt-4 text-sm font-black leading-5 text-[#101d3f]">{{ stage.title }}</p>
+                  <p class="mt-3 text-sm font-black leading-5 text-[#101d3f]">{{ stage.title }}</p>
                   <p class="mt-1 max-w-28 text-[11px] leading-4 text-slate-500">{{ stage.description }}</p>
                 </div>
               </div>
 
-              <div class="mt-9 flex items-center justify-center gap-3 rounded-xl bg-[#eef8f4] px-4 py-3 text-center text-xs font-semibold text-slate-600">
-                <Icon name="lucide:shield-check" class="h-4 w-4 shrink-0 text-emerald-700" />
-                Your response stays secure and traceable at every stage
+              <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <button type="button" class="btn h-12 w-full border-[#182b67] bg-[#182b67] px-6 text-sm text-white hover:border-[#101d3f] hover:bg-[#101d3f] sm:w-auto" @click="scrollToTenders">
+                  Browse opportunities <Icon name="lucide:arrow-right" class="h-4 w-4" />
+                </button>
+                <NuxtLink to="/register" class="btn btn-outline h-12 w-full border-[#182b67]/35 bg-white px-6 text-sm text-[#182b67] hover:border-[#182b67] hover:bg-slate-50 sm:w-auto">
+                  Create supplier account
+                </NuxtLink>
               </div>
-              </div>
-            </div>
           </div>
 
-          <div class="stats mt-14 hidden w-full overflow-hidden border border-[#182b67]/20 bg-white shadow-xl shadow-sky-900/10 md:grid md:grid-cols-2 lg:grid-cols-5">
-            <div v-for="metric in heroMetrics" :key="metric.label" class="stat min-w-0 border-b border-slate-200 px-5 py-5 last:border-b-0 sm:border-b sm:border-r sm:[&:nth-child(even)]:border-r-0 lg:border-b-0 lg:border-r lg:[&:nth-child(even)]:border-r lg:last:border-r-0">
-              <div class="stat-figure ml-2">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl" :class="metric.surface"><Icon :name="metric.icon" class="h-5 w-5" /></span>
+          <div class="mt-8 grid w-full grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#182b67]/20 bg-slate-200 shadow-xl shadow-sky-900/10 sm:grid-cols-2 xl:grid-cols-5">
+            <div v-for="metric in heroMetrics" :key="metric.label" class="flex min-w-0 items-center gap-4 bg-white px-4 py-4 last:sm:col-span-2 last:xl:col-span-1 sm:px-5 sm:py-5">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" :class="metric.surface"><Icon :name="metric.icon" class="h-5 w-5" /></span>
+              <div class="min-w-0">
+                <p class="text-2xl font-black leading-none text-[#101d3f]">{{ formatNumber(metric.value) }}</p>
+                <p class="mt-1.5 text-xs font-medium leading-4 text-slate-500">{{ metric.label }}</p>
               </div>
-              <div class="stat-value text-2xl font-black text-[#101d3f]">{{ formatNumber(metric.value) }}</div>
-              <div class="stat-desc mt-1 whitespace-normal text-xs font-medium text-slate-500">{{ metric.label }}</div>
             </div>
           </div>
         </div>
@@ -92,11 +62,8 @@
 
       <section id="current-tenders" class="scroll-mt-24 pb-8 pt-12 sm:pb-10 sm:pt-14">
         <div class="app-shell px-5 sm:px-8">
-          <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h2 class="text-3xl font-black tracking-tight sm:text-4xl">Live Opportunities</h2>
-              <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Current public procurement opportunities published by registered procuring entities.</p>
-            </div>
+          <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <h2 class="text-3xl font-black tracking-tight sm:text-4xl">Live Opportunities</h2>
             <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
               <Icon name="lucide:search" class="ml-2 h-4 w-4 text-slate-400" />
               <input v-model="searchQuery" type="search" class="w-full min-w-0 bg-transparent px-1 text-sm outline-none sm:w-64" placeholder="Search opportunities" @keyup.enter="handleSearch">
@@ -235,11 +202,11 @@
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
-      <div class="app-shell grid gap-10 px-5 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.4fr_0.8fr_0.8fr_1fr]">
-        <div><div class="flex items-center gap-3"><img src="/img/prazlogo.jpg" alt="Procurement Regulatory Authority of Zimbabwe logo" class="h-16 w-16 rounded-xl border border-slate-200 object-contain"><div><p class="text-sm font-black">ZePPs</p><p class="text-xs text-slate-400">Zimbabwe Electronic Public Procurement System</p></div></div><p class="mt-4 max-w-sm text-sm leading-6 text-slate-500">Developed and maintained by the Procurement Regulatory Authority of Zimbabwe, which promotes transparent, fair, competitive and accountable public procurement.</p></div>
+      <div class="app-shell grid gap-x-8 gap-y-10 px-5 py-10 sm:grid-cols-2 sm:px-8 sm:py-12 md:grid-cols-3 lg:grid-cols-[1.4fr_0.75fr_0.75fr_1.15fr]">
+        <div class="sm:col-span-2 md:col-span-3 lg:col-span-1"><div class="flex items-center gap-3"><img src="/img/prazlogo.jpg" alt="Procurement Regulatory Authority of Zimbabwe logo" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-contain"><div class="min-w-0"><p class="text-sm font-black">ZePPs</p><p class="text-xs leading-5 text-slate-400">Zimbabwe Electronic Public Procurement System</p></div></div><p class="mt-4 max-w-lg text-sm leading-6 text-slate-500 lg:max-w-sm">Developed and maintained by the Procurement Regulatory Authority of Zimbabwe, which promotes transparent, fair, competitive and accountable public procurement.</p></div>
         <div><h3 class="text-sm font-bold">Suppliers</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/register" class="hover:text-emerald-700">Register</NuxtLink></li><li><NuxtLink to="/login" class="hover:text-emerald-700">Sign in</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToTenders">Browse tenders</button></li></ul></div>
         <div><h3 class="text-sm font-bold">Platform</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/modules" class="hover:text-emerald-700">Supplier modules</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToHowItWorks">How it works</button></li><li><a href="https://www.praz.org.zw" class="hover:text-emerald-700">About PRAZ</a></li></ul></div>
-        <div>
+        <div class="sm:col-span-2 md:col-span-1">
           <h3 class="text-sm font-bold">Contact</h3>
           <ul class="mt-4 space-y-3 text-sm text-slate-500">
             <li class="flex items-start gap-2"><Icon name="lucide:map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><address class="not-italic">9th Floor, Pearl House<br>61 Samora Machel Avenue<br>Harare, Zimbabwe</address></li>
@@ -248,7 +215,7 @@
           </ul>
         </div>
       </div>
-      <div class="border-t border-slate-100"><div class="app-shell flex flex-col gap-2 px-5 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8"><p>&copy; {{ new Date().getFullYear() }} Procurement Regulatory Authority of Zimbabwe.</p><p>ZePPs is developed and maintained by PRAZ.</p></div></div>
+      <div class="border-t border-slate-100"><div class="app-shell flex flex-col gap-2 px-5 py-5 text-center text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-left"><p>&copy; {{ new Date().getFullYear() }} Procurement Regulatory Authority of Zimbabwe.</p><p>ZePPs is developed and maintained by PRAZ.</p></div></div>
     </footer>
     </template>
   </div>
