@@ -1,24 +1,28 @@
 <template>
-  <div class="flex h-[calc(100vh-4rem)]">
+  <div class="h-full overflow-hidden bg-base-200/60">
+    <div class="mx-auto flex h-full max-w-[1600px] gap-4 p-3 sm:p-4 lg:gap-6 lg:p-6">
+      <!-- Floating sidebar -->
+      <SetupWizardSidebar :steps="steps" :current-step="step" @go-to-step="step = $event" />
 
-    <!-- Sidebar -->
-    <SetupWizardSidebar :steps="steps" :current-step="step" @go-to-step="step = $event" />
-
-    <!-- Main content -->
-    <div class="flex flex-1 flex-col min-w-0">
+      <!-- Main content -->
+      <div class="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden lg:gap-4">
 
       <!-- Mobile step bar -->
-      <div class="lg:hidden bg-green-600 text-white px-4 py-3 flex items-center gap-3">
-        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/20 text-sm font-bold">{{ step }}</span>
-        <div>
-          <div class="font-semibold text-sm">{{ steps[step - 1].label }}</div>
-          <div class="text-green-200 text-xs">Step {{ step }} of {{ steps.length }}</div>
+      <div class="card card-border card-sm shrink-0 bg-base-100 shadow-sm lg:hidden">
+        <div class="card-body flex-row items-center gap-3 px-4 py-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success">
+            <Icon :name="steps[step - 1].icon" class="h-4 w-4" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-bold text-base-content">{{ steps[step - 1].label }}</div>
+            <div class="text-xs text-base-content/50">Step {{ step }} of {{ steps.length }}</div>
+          </div>
+          <span class="text-xs font-semibold text-success">{{ Math.round((step / steps.length) * 100) }}%</span>
         </div>
-        <div class="ml-auto text-xs text-green-200">{{ Math.round(((step - 1) / steps.length) * 100) }}%</div>
       </div>
 
-      <div class="flex-1 overflow-y-auto">
-        <div class="max-w-4xl mx-auto p-6 lg:p-8">
+      <div class="min-h-0 flex-1 overflow-y-auto rounded-2xl">
+        <div class="mx-auto max-w-5xl px-1 pb-2 sm:px-2 lg:px-4">
 
           <!-- Server error -->
           <div v-if="serverError" role="alert" class="alert alert-error alert-soft mb-6">
@@ -92,7 +96,8 @@
       </dialog>
 
       <!-- Footer nav -->
-      <div class="shrink-0 border-t border-base-200 bg-base-100 px-6 py-4 flex items-center justify-between gap-4">
+      <div class="card card-border card-sm shrink-0 bg-base-100 shadow-lg shadow-base-content/5">
+        <div class="card-body flex-row items-center justify-between gap-4 px-4 py-3 sm:px-5">
         <button v-if="step > 1" type="button" class="btn btn-ghost gap-2" @click="step--">
           <Icon name="lucide:arrow-left" class="w-4 h-4" />
           Back
@@ -139,7 +144,9 @@
             </button>
           </template>
         </div>
+        </div>
       </div>
+    </div>
     </div>
   </div>
 </template>
