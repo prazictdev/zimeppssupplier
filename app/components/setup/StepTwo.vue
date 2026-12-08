@@ -34,10 +34,16 @@
               <p class="text-sm font-semibold truncate">{{ d.firstname }} {{ d.middlename ? d.middlename + ' ' : '' }}{{ d.lastname }}</p>
               <p class="text-xs text-base-content/50">{{ d.nationality }} &middot; {{ d.gender }} &middot; ID: {{ d.national_id }}</p>
             </div>
-            <span v-if="d.file_name" class="badge badge-xs badge-ghost gap-1 shrink-0">
-              <Icon name="lucide:paperclip" class="w-3 h-3" />
-              Doc
-            </span>
+            <button
+              v-if="d.file_url"
+              type="button"
+              class="btn btn-ghost btn-xs shrink-0 gap-1 text-base-content/70"
+              :aria-label="`View ${d.file_name || 'director ID document'}`"
+              @click="viewDocument(d)"
+            >
+              <Icon name="lucide:eye" class="h-3.5 w-3.5" />
+              View document
+            </button>
             <div class="flex gap-1 shrink-0">
               <button type="button" class="btn btn-ghost btn-xs text-info" @click="openDirectorModal(d)">
                 <Icon name="lucide:edit" class="w-3.5 h-3.5" />
@@ -98,10 +104,16 @@
                 <p class="text-xs text-base-content/50">{{ s.nationality }} &middot; {{ idTypeLabel(s.identification_type) }}: {{ s.identification_number }}</p>
               </div>
               <span class="badge badge-primary badge-sm shrink-0">{{ s.share_percentage }}%</span>
-              <span v-if="s.file_name" class="badge badge-xs badge-ghost gap-1 shrink-0">
-                <Icon name="lucide:paperclip" class="w-3 h-3" />
-                Doc
-              </span>
+              <button
+                v-if="s.file_url"
+                type="button"
+                class="btn btn-ghost btn-xs shrink-0 gap-1 text-base-content/70"
+                :aria-label="`View ${s.file_name || 'shareholder ID document'}`"
+                @click="viewDocument(s)"
+              >
+                <Icon name="lucide:eye" class="h-3.5 w-3.5" />
+                View document
+              </button>
               <div class="flex gap-1 shrink-0">
                 <button type="button" class="btn btn-ghost btn-xs text-info" @click="openShareholderModal(s)">
                   <Icon name="lucide:edit" class="w-3.5 h-3.5" />
@@ -348,6 +360,12 @@ const idTypeLabel = (type) => ({ national_id: 'National ID', passport: 'Passport
 const isUnlistedNationality = (nationality) => Boolean(
   nationality && !countryOptions.some((country) => country.value === nationality),
 );
+const viewDocument = (record) => {
+  if (!record?.file_url) return;
+
+  const documentWindow = window.open(record.file_url, '_blank', 'noopener,noreferrer');
+  if (documentWindow) documentWindow.opener = null;
+};
 
 const loadDirectors = async () => {
   if (!props.companyId) return;
