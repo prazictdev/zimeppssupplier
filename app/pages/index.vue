@@ -21,7 +21,7 @@
           <div id="how-it-works" class="relative scroll-mt-24">
               <div class="mb-8">
                 <div class="mx-auto max-w-3xl text-center">
-                  <h2 class="text-2xl font-black tracking-tight text-[#101d3f] sm:text-3xl">Zimbabwe Electronic Public Procurement System</h2>
+                  <h2 class="text-3xl font-black leading-tight tracking-tight text-[#101d3f] sm:text-4xl">Welcome to Zimbabwe Electronic Public Procurement System</h2>
                   <p class="mx-auto mt-2 max-w-3xl text-sm leading-6 text-slate-600">ZePPS is Zimbabwe’s enhanced eGP system—a secure, web-based application managed by the Procurement Regulatory Authority of Zimbabwe (PRAZ). It enables all public entities and bidders to conduct procurement activities electronically, strengthening competition, transparency, efficiency and integrity in public procurement. The system also supports faster decision-making by PRAZ and reduces procurement-process costs.</p>
                 </div>
               </div>
