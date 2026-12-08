@@ -183,7 +183,6 @@ const industries = ref([]);
 const _company = user.value?.data?.company;
 const form = reactive({
   name: _company?.name ?? '',
-  regnumber: _company?.regnumber ?? '',
   company_number: _company?.company_number ?? '',
   email: _company?.email ?? '',
   phone: _company?.phone ?? '',
@@ -256,7 +255,6 @@ const nextStep = async () => {
     serverError.value = '';
 
     const payload = { ...form };
-    if (!payload.regnumber) delete payload.regnumber;
     if (!payload.company_number) delete payload.company_number;
     if (!payload.email) delete payload.email;
     if (!payload.phone) delete payload.phone;
@@ -331,7 +329,6 @@ onMounted(async () => {
     if (c) {
       Object.assign(form, {
         name: c.name ?? '',
-        regnumber: c.regnumber ?? '',
         company_number: c.company_number ?? '',
         email: c.email ?? '',
         phone: c.phone ?? '',

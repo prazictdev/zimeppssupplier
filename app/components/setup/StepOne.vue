@@ -35,26 +35,15 @@
           </label>
         </fieldset>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <fieldset class="fieldset">
-            <legend class="fieldset-legend">Company Registration Number</legend>
-            <input
-              v-model.trim="form.company_number"
-              type="text"
-              class="input input-bordered w-full"
-              placeholder="Enter company registration number"
-            />
-          </fieldset>
-          <fieldset class="fieldset">
-            <legend class="fieldset-legend">Existing PRAZ Registration Number</legend>
-            <input
-              v-model.trim="form.regnumber"
-              type="text"
-              class="input input-bordered w-full"
-              placeholder="Enter number if previously registered"
-            />
-          </fieldset>
-        </div>
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Company Registration Number</legend>
+          <input
+            v-model.trim="form.company_number"
+            type="text"
+            class="input input-bordered w-full"
+            placeholder="Enter company registration number"
+          />
+        </fieldset>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <fieldset class="fieldset">

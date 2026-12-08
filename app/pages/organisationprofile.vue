@@ -449,7 +449,6 @@ const provinces = ref([])
 const industries = ref([])
 const profileForm = reactive({
   name: '',
-  regnumber: '',
   company_number: '',
   email: '',
   phone: '',
@@ -540,7 +539,6 @@ function syncProfileForm() {
   if (!c) return
   Object.assign(profileForm, {
     name: c.name ?? '',
-    regnumber: c.regnumber ?? '',
     company_number: c.company_number ?? '',
     email: c.email ?? '',
     phone: c.phone ?? '',

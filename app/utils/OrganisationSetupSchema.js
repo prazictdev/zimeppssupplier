@@ -2,7 +2,6 @@ import * as yup from 'yup';
 
 export const OrganisationSetupSchema = yup.object().shape({
   name: yup.string().required('Organisation name is required').max(255),
-  regnumber: yup.string().nullable().max(100),
   company_number: yup.string().nullable().max(100),
   email: yup.string().email('Enter a valid email address').nullable().max(255),
   phone: yup.string().nullable().max(50),
