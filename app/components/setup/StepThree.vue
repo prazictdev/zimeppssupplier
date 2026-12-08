@@ -84,20 +84,31 @@
 
           <!-- Upload area -->
           <div class="px-4 py-4">
-            <label
-              :for="`file-${doc.document_id}`"
+            <div
               :class="[
-                'flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 cursor-pointer transition-all',
+                'flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-4 py-6 transition-all',
                 uploadingId === doc.document_id
                   ? 'border-primary/40 bg-primary/5'
-                  : 'border-base-300 hover:border-green-400 hover:bg-green-50/40'
+                  : 'border-base-300'
               ]"
             >
               <span v-if="uploadingId === doc.document_id" class="loading loading-spinner loading-sm text-primary"></span>
               <Icon v-else name="lucide:upload-cloud" class="w-7 h-7 text-base-content/30" />
-              <span class="text-xs text-base-content/50">
-                {{ uploadedMap[doc.document_id] ? 'Click to replace' : 'Click to upload' }} &middot; PDF, JPG, PNG, DOC &middot; max 10 MB
-              </span>
+              <div class="text-center">
+                <p class="text-sm font-medium text-base-content">
+                  {{ uploadedMap[doc.document_id] ? 'Replace the uploaded document' : 'Choose a document to upload' }}
+                </p>
+                <p class="mt-1 text-xs text-base-content/50">PDF, JPG, PNG or DOC &middot; max 10 MB</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm gap-2"
+                :disabled="uploadingId === doc.document_id"
+                @click="openFilePicker(doc.document_id)"
+              >
+                <Icon name="lucide:upload" class="h-4 w-4" />
+                {{ uploadedMap[doc.document_id] ? 'Replace document' : 'Upload document' }}
+              </button>
               <input
                 :id="`file-${doc.document_id}`"
                 type="file"
@@ -106,7 +117,7 @@
                 :disabled="uploadingId === doc.document_id"
                 @change="(e) => handleFileChange(e, doc.document_id, doc.locality)"
               />
-            </label>
+            </div>
             <p v-if="uploadErrors[doc.document_id]" class="mt-1 text-xs text-error">{{ uploadErrors[doc.document_id] }}</p>
           </div>
         </div>
@@ -162,6 +173,10 @@ const formatBytes = (bytes) => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1048576).toFixed(1)} MB`;
+};
+
+const openFilePicker = (documentId) => {
+  document.getElementById(`file-${documentId}`)?.click();
 };
 
 const load = async () => {
