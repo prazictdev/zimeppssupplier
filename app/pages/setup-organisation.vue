@@ -215,6 +215,7 @@ const errors = reactive({
   company_number: '',
   email: '',
   website: '',
+  companyindustry_id: '',
   customertype_id: '',
   suppliergroup_id: '',
 });
@@ -237,6 +238,7 @@ const validateStep = () => {
     if (!form.name.trim()) { errors.name = 'Organisation name is required'; validationErrors.value.push(errors.name); }
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { errors.email = 'Enter a valid email'; validationErrors.value.push(errors.email); }
     if (form.website && !/^https?:\/\/.+/.test(form.website)) { errors.website = 'Enter a valid URL (must start with http:// or https://)'; validationErrors.value.push(errors.website); }
+    if (!form.companyindustry_id) { errors.companyindustry_id = 'Please select an industry'; validationErrors.value.push(errors.companyindustry_id); }
     if (!form.customertype_id) { errors.customertype_id = 'Please select a customer type'; validationErrors.value.push(errors.customertype_id); }
     if (!form.suppliergroup_id) { errors.suppliergroup_id = 'Please select a supplier group'; validationErrors.value.push(errors.suppliergroup_id); }
   }
@@ -273,6 +275,7 @@ const nextStep = async () => {
 
     if (!ok) {
       errors.company_number = fieldErrors?.company_number?.[0] ?? '';
+      errors.companyindustry_id = fieldErrors?.companyindustry_id?.[0] ?? '';
       serverError.value = error || 'Failed to save organisation. Please try again.';
       return;
     }

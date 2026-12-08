@@ -468,6 +468,7 @@ const profileErrors = reactive({
   company_number: '',
   email: '',
   website: '',
+  companyindustry_id: '',
   customertype_id: '',
   suppliergroup_id: '',
 })
@@ -588,6 +589,7 @@ function validateProfileForm() {
   if (!profileForm.name.trim()) profileErrors.name = 'Organisation name is required'
   if (profileForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileForm.email)) profileErrors.email = 'Enter a valid email'
   if (profileForm.website && !/^https?:\/\/.+/.test(profileForm.website)) profileErrors.website = 'Enter a valid URL'
+  if (!profileForm.companyindustry_id) profileErrors.companyindustry_id = 'Please select an industry'
   if (!profileForm.customertype_id) profileErrors.customertype_id = 'Please select a customer type'
   if (!profileForm.suppliergroup_id) profileErrors.suppliergroup_id = 'Please select a supplier group'
   return !Object.values(profileErrors).some(Boolean)
@@ -604,6 +606,7 @@ async function saveCompanyProfile() {
   savingProfile.value = false
   if (!ok) {
     profileErrors.company_number = fieldErrors?.company_number?.[0] ?? ''
+    profileErrors.companyindustry_id = fieldErrors?.companyindustry_id?.[0] ?? ''
     toast.error({ title: 'Profile update failed', message: error, position: 'topRight', layout: 2 })
     return
   }

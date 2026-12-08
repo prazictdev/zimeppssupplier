@@ -11,7 +11,7 @@ export const OrganisationSetupSchema = yup.object().shape({
   district_id: yup.number().nullable(),
   city: yup.string().nullable().max(100),
   address: yup.string().nullable().max(500),
-  companyindustry_id: yup.number().nullable(),
+  companyindustry_id: yup.number().required('Please select an industry').typeError('Please select an industry'),
   customertype_id: yup.number().required('Please select a customer type').typeError('Please select a customer type'),
   suppliergroup_id: yup.number().required('Please select a supplier group').typeError('Please select a supplier group'),
 });

@@ -107,13 +107,17 @@
             </select>
           </fieldset>
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">Industry</legend>
-            <select v-model="form.companyindustry_id" class="select select-bordered w-full">
-              <option :value="null">Select industry (optional)</option>
+            <legend class="fieldset-legend">Industry <span class="text-error">*</span></legend>
+            <select
+              v-model="form.companyindustry_id"
+              :class="['select select-bordered w-full', errors.companyindustry_id ? 'select-error' : '']"
+            >
+              <option :value="null">Select industry</option>
               <option v-for="industry in industries" :key="industry.id" :value="industry.id">
                 {{ industry.name }}
               </option>
             </select>
+            <p v-if="errors.companyindustry_id" class="label text-error">{{ errors.companyindustry_id }}</p>
           </fieldset>
         </div>
 
