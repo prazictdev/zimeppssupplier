@@ -97,18 +97,22 @@
           <div class="divide-y divide-base-200">
             <div v-for="s in shareholders" :key="s.id" class="flex items-center gap-4 py-3">
               <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-50 text-purple-600 font-bold text-sm">
-                {{ s.firstname[0] }}{{ s.lastname[0] }}
+                <Icon v-if="s.shareholder_type === 'company'" name="lucide:building-2" class="h-5 w-5" />
+                <template v-else>{{ shareholderInitials(s) }}</template>
               </div>
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold truncate">{{ s.firstname }} {{ s.middlename ? s.middlename + ' ' : '' }}{{ s.lastname }}</p>
-                <p class="text-xs text-base-content/50">{{ s.nationality }} &middot; {{ idTypeLabel(s.identification_type) }}: {{ s.identification_number }}</p>
+                <p class="text-sm font-semibold truncate">{{ shareholderName(s) }}</p>
+                <p v-if="s.shareholder_type === 'company'" class="text-xs text-base-content/50">
+                  {{ s.country_of_registration }} &middot; Registration: {{ s.company_registration_number }}
+                </p>
+                <p v-else class="text-xs text-base-content/50">{{ s.nationality }} &middot; {{ idTypeLabel(s.identification_type) }}: {{ s.identification_number }}</p>
               </div>
               <span class="badge badge-primary badge-sm shrink-0">{{ s.share_percentage }}%</span>
               <button
                 v-if="s.file_url"
                 type="button"
                 class="btn btn-ghost btn-xs shrink-0 gap-1 text-base-content/70"
-                :aria-label="`View ${s.file_name || 'shareholder ID document'}`"
+                :aria-label="`View ${s.file_name || (s.shareholder_type === 'company' ? 'company registration document' : 'shareholder ID document')}`"
                 @click="viewDocument(s)"
               >
                 <Icon name="lucide:eye" class="h-3.5 w-3.5" />
@@ -248,79 +252,108 @@
             <Icon name="lucide:alert-circle" class="w-4 h-4" />
             {{ shareholderError }}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <fieldset class="fieldset">
-              <legend class="fieldset-legend">First Name <span class="text-error">*</span></legend>
-              <input v-model.trim="shareholderForm.firstname" type="text" :class="['input input-bordered w-full', shareholderErrors.firstname ? 'input-error' : '']" />
-              <label v-if="shareholderErrors.firstname" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.firstname }}</span></label>
+              <legend class="fieldset-legend">Shareholder Type <span class="text-error">*</span></legend>
+              <select v-model="shareholderForm.shareholder_type" :class="['select select-bordered w-full', shareholderErrors.shareholder_type ? 'select-error' : '']">
+                <option value="individual">Individual</option>
+                <option value="company">Company</option>
+              </select>
+              <label v-if="shareholderErrors.shareholder_type" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.shareholder_type }}</span></label>
             </fieldset>
-            <fieldset class="fieldset">
-              <legend class="fieldset-legend">Middle Name</legend>
-              <input v-model.trim="shareholderForm.middlename" type="text" class="input input-bordered w-full" />
-            </fieldset>
-            <fieldset class="fieldset">
-              <legend class="fieldset-legend">Last Name <span class="text-error">*</span></legend>
-              <input v-model.trim="shareholderForm.lastname" type="text" :class="['input input-bordered w-full', shareholderErrors.lastname ? 'input-error' : '']" />
-              <label v-if="shareholderErrors.lastname" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.lastname }}</span></label>
-            </fieldset>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <fieldset class="fieldset">
               <legend class="fieldset-legend">Share % <span class="text-error">*</span></legend>
               <input v-model.number="shareholderForm.share_percentage" type="number" min="0.01" max="100" step="0.01" :class="['input input-bordered w-full', shareholderErrors.share_percentage ? 'input-error' : '']" placeholder="e.g. 25.00" />
               <label v-if="shareholderErrors.share_percentage" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.share_percentage }}</span></label>
             </fieldset>
+          </div>
+          <template v-if="shareholderForm.shareholder_type === 'individual'">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">First Name <span class="text-error">*</span></legend>
+                <input v-model.trim="shareholderForm.firstname" type="text" :class="['input input-bordered w-full', shareholderErrors.firstname ? 'input-error' : '']" />
+                <label v-if="shareholderErrors.firstname" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.firstname }}</span></label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">Middle Name</legend>
+                <input v-model.trim="shareholderForm.middlename" type="text" class="input input-bordered w-full" />
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">Last Name <span class="text-error">*</span></legend>
+                <input v-model.trim="shareholderForm.lastname" type="text" :class="['input input-bordered w-full', shareholderErrors.lastname ? 'input-error' : '']" />
+                <label v-if="shareholderErrors.lastname" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.lastname }}</span></label>
+              </fieldset>
+            </div>
             <fieldset class="fieldset">
               <legend class="fieldset-legend">Nationality <span class="text-error">*</span></legend>
               <select v-model="shareholderForm.nationality" :class="['select select-bordered w-full', shareholderErrors.nationality ? 'select-error' : '']">
                 <option value="">Select nationality</option>
-                <option v-if="isUnlistedNationality(shareholderForm.nationality)" :value="shareholderForm.nationality">
-                  {{ shareholderForm.nationality }}
-                </option>
-                <option v-for="country in countryOptions" :key="country.value" :value="country.value">
-                  {{ country.label }}
-                </option>
+                <option v-if="isUnlistedNationality(shareholderForm.nationality)" :value="shareholderForm.nationality">{{ shareholderForm.nationality }}</option>
+                <option v-for="country in countryOptions" :key="country.value" :value="country.value">{{ country.label }}</option>
               </select>
               <label v-if="shareholderErrors.nationality" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.nationality }}</span></label>
             </fieldset>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">ID Type <span class="text-error">*</span></legend>
+                <select v-model="shareholderForm.identification_type" :class="['select select-bordered w-full', shareholderErrors.identification_type ? 'select-error' : '']">
+                  <option value="">Select type</option>
+                  <option value="national_id">National ID</option>
+                  <option value="passport">Passport</option>
+                  <option value="drivers_license">Driver's License</option>
+                </select>
+                <label v-if="shareholderErrors.identification_type" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.identification_type }}</span></label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">ID Number <span class="text-error">*</span></legend>
+                <input v-model.trim="shareholderForm.identification_number" type="text" :class="['input input-bordered w-full', shareholderErrors.identification_number ? 'input-error' : '']" />
+                <label v-if="shareholderErrors.identification_number" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.identification_number }}</span></label>
+              </fieldset>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="fieldset">
+                <span class="fieldset-legend">Gender <span class="text-error">*</span></span>
+                <select v-model="shareholderForm.gender" :class="['select w-full', shareholderErrors.gender ? 'select-error' : '']">
+                  <option value="">Select gender</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                </select>
+                <span v-if="shareholderErrors.gender" class="label-text-alt text-error">{{ shareholderErrors.gender }}</span>
+              </label>
+              <label class="fieldset">
+                <span class="fieldset-legend">Date of Birth <span class="text-error">*</span></span>
+                <input v-model="shareholderForm.date_of_birth" type="date" :max="maxBirthDate" :class="['input w-full', shareholderErrors.date_of_birth ? 'input-error' : '']" />
+                <span v-if="shareholderErrors.date_of_birth" class="label-text-alt text-error">{{ shareholderErrors.date_of_birth }}</span>
+              </label>
+            </div>
+            <p class="text-xs text-base-content/70">These details are used when you select a group with gender or age requirements.</p>
+          </template>
+          <template v-else>
             <fieldset class="fieldset">
-              <legend class="fieldset-legend">ID Type <span class="text-error">*</span></legend>
-              <select v-model="shareholderForm.identification_type" :class="['select select-bordered w-full', shareholderErrors.identification_type ? 'select-error' : '']">
-                <option value="">Select type</option>
-                <option value="national_id">National ID</option>
-                <option value="passport">Passport</option>
-                <option value="drivers_license">Driver's License</option>
-              </select>
-              <label v-if="shareholderErrors.identification_type" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.identification_type }}</span></label>
+              <legend class="fieldset-legend">Registered Company Name <span class="text-error">*</span></legend>
+              <input v-model.trim="shareholderForm.company_name" type="text" :class="['input input-bordered w-full', shareholderErrors.company_name ? 'input-error' : '']" />
+              <label v-if="shareholderErrors.company_name" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.company_name }}</span></label>
             </fieldset>
-            <fieldset class="fieldset">
-              <legend class="fieldset-legend">ID Number <span class="text-error">*</span></legend>
-              <input v-model.trim="shareholderForm.identification_number" type="text" :class="['input input-bordered w-full', shareholderErrors.identification_number ? 'input-error' : '']" />
-              <label v-if="shareholderErrors.identification_number" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.identification_number }}</span></label>
-            </fieldset>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="fieldset">
-              <span class="fieldset-legend">Gender <span class="text-error">*</span></span>
-              <select v-model="shareholderForm.gender" :class="['select w-full', shareholderErrors.gender ? 'select-error' : '']">
-                <option value="">Select gender</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Other</option>
-              </select>
-              <span v-if="shareholderErrors.gender" class="label-text-alt text-error">{{ shareholderErrors.gender }}</span>
-            </label>
-            <label class="fieldset">
-              <span class="fieldset-legend">Date of Birth <span class="text-error">*</span></span>
-              <input v-model="shareholderForm.date_of_birth" type="date" :max="maxBirthDate" :class="['input w-full', shareholderErrors.date_of_birth ? 'input-error' : '']" />
-              <span v-if="shareholderErrors.date_of_birth" class="label-text-alt text-error">{{ shareholderErrors.date_of_birth }}</span>
-            </label>
-          </div>
-          <p class="text-xs text-base-content/70">These details are used when you select a group with gender or age requirements.</p>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">Registration Number <span class="text-error">*</span></legend>
+                <input v-model.trim="shareholderForm.company_registration_number" type="text" :class="['input input-bordered w-full', shareholderErrors.company_registration_number ? 'input-error' : '']" />
+                <label v-if="shareholderErrors.company_registration_number" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.company_registration_number }}</span></label>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">Country of Registration <span class="text-error">*</span></legend>
+                <select v-model="shareholderForm.country_of_registration" :class="['select select-bordered w-full', shareholderErrors.country_of_registration ? 'select-error' : '']">
+                  <option value="">Select country</option>
+                  <option v-if="isUnlistedNationality(shareholderForm.country_of_registration)" :value="shareholderForm.country_of_registration">{{ shareholderForm.country_of_registration }}</option>
+                  <option v-for="country in countryOptions" :key="country.value" :value="country.value">{{ country.label }}</option>
+                </select>
+                <label v-if="shareholderErrors.country_of_registration" class="label"><span class="label-text-alt text-error">{{ shareholderErrors.country_of_registration }}</span></label>
+              </fieldset>
+            </div>
+          </template>
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">ID Document <span class="text-error">*</span> <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
+            <legend class="fieldset-legend">{{ shareholderForm.shareholder_type === 'company' ? 'Company Registration Document' : 'ID Document' }} <span class="text-error">*</span> <span class="text-base-content/40 font-normal">(PDF, JPG, PNG — max 10 MB)</span></legend>
             <input
               id="shareholder_file_input"
               type="file"
@@ -495,11 +528,22 @@ const shareholderSubmitting = ref(false);
 const shareholderError = ref('');
 const editingShareholder = ref(null);
 const blankShareholder = () => ({
+  shareholder_type: 'individual',
   firstname: '', middlename: '', lastname: '', share_percentage: '', nationality: '',
   gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: null,
+  company_name: '', company_registration_number: '', country_of_registration: '',
 });
 const shareholderForm = reactive(blankShareholder());
-const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: '' });
+const shareholderErrors = reactive({
+  shareholder_type: '', firstname: '', lastname: '', share_percentage: '', nationality: '',
+  gender: '', date_of_birth: '', identification_type: '', identification_number: '',
+  company_name: '', company_registration_number: '', country_of_registration: '', file: '',
+});
+
+const shareholderName = (shareholder) => shareholder.shareholder_type === 'company'
+  ? shareholder.company_name
+  : [shareholder.firstname, shareholder.middlename, shareholder.lastname].filter(Boolean).join(' ');
+const shareholderInitials = (shareholder) => `${shareholder.firstname?.[0] ?? ''}${shareholder.lastname?.[0] ?? ''}`;
 
 const totalShares = computed(() => shareholders.value.reduce((sum, s) => sum + parseFloat(s.share_percentage ?? 0), 0));
 const isStepComplete = computed(() => shareholders.value.length > 0);
@@ -517,15 +561,19 @@ const openShareholderModal = (shareholder = null) => {
   shareholderError.value = '';
   Object.keys(shareholderErrors).forEach((k) => (shareholderErrors[k] = ''));
   if (shareholder) {
-    shareholderForm.firstname = shareholder.firstname;
+    shareholderForm.shareholder_type = shareholder.shareholder_type ?? 'individual';
+    shareholderForm.firstname = shareholder.firstname ?? '';
     shareholderForm.middlename = shareholder.middlename ?? '';
-    shareholderForm.lastname = shareholder.lastname;
+    shareholderForm.lastname = shareholder.lastname ?? '';
     shareholderForm.share_percentage = shareholder.share_percentage;
     shareholderForm.gender = shareholder.gender ?? '';
     shareholderForm.date_of_birth = shareholder.date_of_birth ?? '';
-    shareholderForm.nationality = shareholder.nationality;
-    shareholderForm.identification_type = shareholder.identification_type;
-    shareholderForm.identification_number = shareholder.identification_number;
+    shareholderForm.nationality = shareholder.nationality ?? '';
+    shareholderForm.identification_type = shareholder.identification_type ?? '';
+    shareholderForm.identification_number = shareholder.identification_number ?? '';
+    shareholderForm.company_name = shareholder.company_name ?? '';
+    shareholderForm.company_registration_number = shareholder.company_registration_number ?? '';
+    shareholderForm.country_of_registration = shareholder.country_of_registration ?? '';
     shareholderForm.file = null;
   } else {
     Object.assign(shareholderForm, blankShareholder());
@@ -539,28 +587,47 @@ const submitShareholder = async () => {
   Object.keys(shareholderErrors).forEach((k) => (shareholderErrors[k] = ''));
   shareholderError.value = '';
   let valid = true;
-  if (!shareholderForm.firstname) { shareholderErrors.firstname = 'Required'; valid = false; }
-  if (!shareholderForm.lastname) { shareholderErrors.lastname = 'Required'; valid = false; }
+  if (!shareholderForm.shareholder_type) { shareholderErrors.shareholder_type = 'Required'; valid = false; }
   if (!shareholderForm.share_percentage) { shareholderErrors.share_percentage = 'Required'; valid = false; }
-  if (!shareholderForm.nationality) { shareholderErrors.nationality = 'Required'; valid = false; }
-  if (!shareholderForm.gender) { shareholderErrors.gender = 'Required'; valid = false; }
-  if (!shareholderForm.date_of_birth) { shareholderErrors.date_of_birth = 'Required'; valid = false; }
-  if (!shareholderForm.identification_type) { shareholderErrors.identification_type = 'Required'; valid = false; }
-  if (!shareholderForm.identification_number) { shareholderErrors.identification_number = 'Required'; valid = false; }
-  if (!shareholderForm.file && !editingShareholder.value?.file_name) { shareholderErrors.file = 'An ID document is required'; valid = false; }
+  if (shareholderForm.shareholder_type === 'company') {
+    if (!shareholderForm.company_name) { shareholderErrors.company_name = 'Required'; valid = false; }
+    if (!shareholderForm.company_registration_number) { shareholderErrors.company_registration_number = 'Required'; valid = false; }
+    if (!shareholderForm.country_of_registration) { shareholderErrors.country_of_registration = 'Required'; valid = false; }
+  } else {
+    if (!shareholderForm.firstname) { shareholderErrors.firstname = 'Required'; valid = false; }
+    if (!shareholderForm.lastname) { shareholderErrors.lastname = 'Required'; valid = false; }
+    if (!shareholderForm.nationality) { shareholderErrors.nationality = 'Required'; valid = false; }
+    if (!shareholderForm.gender) { shareholderErrors.gender = 'Required'; valid = false; }
+    if (!shareholderForm.date_of_birth) { shareholderErrors.date_of_birth = 'Required'; valid = false; }
+    if (!shareholderForm.identification_type) { shareholderErrors.identification_type = 'Required'; valid = false; }
+    if (!shareholderForm.identification_number) { shareholderErrors.identification_number = 'Required'; valid = false; }
+  }
+  if (!shareholderForm.file && !editingShareholder.value?.file_name) {
+    shareholderErrors.file = shareholderForm.shareholder_type === 'company'
+      ? 'A company registration document is required'
+      : 'An ID document is required';
+    valid = false;
+  }
   if (!valid) return;
 
   shareholderSubmitting.value = true;
   const body = {
-    firstname: shareholderForm.firstname,
-    lastname: shareholderForm.lastname,
+    shareholder_type: shareholderForm.shareholder_type,
     share_percentage: shareholderForm.share_percentage,
-    gender: shareholderForm.gender,
-    date_of_birth: shareholderForm.date_of_birth,
-    nationality: shareholderForm.nationality,
-    identification_type: shareholderForm.identification_type,
-    identification_number: shareholderForm.identification_number,
-    ...(shareholderForm.middlename && { middlename: shareholderForm.middlename }),
+    ...(shareholderForm.shareholder_type === 'company' ? {
+      company_name: shareholderForm.company_name,
+      company_registration_number: shareholderForm.company_registration_number,
+      country_of_registration: shareholderForm.country_of_registration,
+    } : {
+      firstname: shareholderForm.firstname,
+      lastname: shareholderForm.lastname,
+      gender: shareholderForm.gender,
+      date_of_birth: shareholderForm.date_of_birth,
+      nationality: shareholderForm.nationality,
+      identification_type: shareholderForm.identification_type,
+      identification_number: shareholderForm.identification_number,
+      ...(shareholderForm.middlename && { middlename: shareholderForm.middlename }),
+    }),
     ...(shareholderForm.file && { file: shareholderForm.file }),
   };
 
