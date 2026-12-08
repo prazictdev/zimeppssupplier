@@ -291,13 +291,14 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="fieldset">
-              <span class="fieldset-legend">Gender (optional)</span>
-              <select v-model="shareholderForm.gender" class="select w-full">
-                <option value="">Not specified</option>
+              <span class="fieldset-legend">Gender <span class="text-error">*</span></span>
+              <select v-model="shareholderForm.gender" :class="['select w-full', shareholderErrors.gender ? 'select-error' : '']">
+                <option value="">Select gender</option>
                 <option value="female">Female</option>
                 <option value="male">Male</option>
                 <option value="other">Other</option>
               </select>
+              <span v-if="shareholderErrors.gender" class="label-text-alt text-error">{{ shareholderErrors.gender }}</span>
             </label>
             <label class="fieldset">
               <span class="fieldset-legend">Date of Birth <span class="text-error">*</span></span>
@@ -483,7 +484,7 @@ const blankShareholder = () => ({
   gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: null,
 });
 const shareholderForm = reactive(blankShareholder());
-const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', date_of_birth: '', identification_type: '', identification_number: '', file: '' });
+const shareholderErrors = reactive({ firstname: '', lastname: '', share_percentage: '', nationality: '', gender: '', date_of_birth: '', identification_type: '', identification_number: '', file: '' });
 
 const totalShares = computed(() => shareholders.value.reduce((sum, s) => sum + parseFloat(s.share_percentage ?? 0), 0));
 const isStepComplete = computed(() => shareholders.value.length > 0);
@@ -527,6 +528,7 @@ const submitShareholder = async () => {
   if (!shareholderForm.lastname) { shareholderErrors.lastname = 'Required'; valid = false; }
   if (!shareholderForm.share_percentage) { shareholderErrors.share_percentage = 'Required'; valid = false; }
   if (!shareholderForm.nationality) { shareholderErrors.nationality = 'Required'; valid = false; }
+  if (!shareholderForm.gender) { shareholderErrors.gender = 'Required'; valid = false; }
   if (!shareholderForm.date_of_birth) { shareholderErrors.date_of_birth = 'Required'; valid = false; }
   if (!shareholderForm.identification_type) { shareholderErrors.identification_type = 'Required'; valid = false; }
   if (!shareholderForm.identification_number) { shareholderErrors.identification_number = 'Required'; valid = false; }
@@ -538,7 +540,7 @@ const submitShareholder = async () => {
     firstname: shareholderForm.firstname,
     lastname: shareholderForm.lastname,
     share_percentage: shareholderForm.share_percentage,
-    gender: shareholderForm.gender || null,
+    gender: shareholderForm.gender,
     date_of_birth: shareholderForm.date_of_birth,
     nationality: shareholderForm.nationality,
     identification_type: shareholderForm.identification_type,
