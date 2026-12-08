@@ -76,7 +76,9 @@
         </div>
 
         <fieldset class="fieldset">
-          <legend class="fieldset-legend">Website</legend>
+          <legend class="fieldset-legend">
+            Website <span class="font-normal text-base-content/60">(optional)</span>
+          </legend>
           <input
             v-model.trim="form.website"
             type="url"
