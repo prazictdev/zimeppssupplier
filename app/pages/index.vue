@@ -26,7 +26,7 @@
                 </div>
               </div>
 
-              <div class="relative grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-5 sm:gap-3">
+              <div class="relative hidden gap-x-4 gap-y-6 sm:grid sm:grid-cols-5 sm:gap-3">
                 <div class="absolute left-[10%] right-[10%] top-8 hidden border-t-2 border-dashed border-[#182b67]/20 sm:block" />
                 <div v-for="(stage, index) in procurementJourney" :key="stage.title" class="relative flex min-w-0 flex-col items-center text-center last:col-span-2 sm:last:col-span-1">
                   <span class="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border-[5px] bg-white shadow-md shadow-sky-900/10" :class="index % 2 === 0 ? 'border-[#182b67] text-[#182b67]' : 'border-emerald-600 text-emerald-700'">
@@ -48,11 +48,11 @@
               </div>
           </div>
 
-          <div class="mt-8 grid w-full grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#182b67]/20 bg-slate-200 shadow-xl shadow-sky-900/10 sm:grid-cols-2 xl:grid-cols-5">
-            <div v-for="metric in heroMetrics" :key="metric.label" class="flex min-w-0 items-center gap-4 bg-white px-4 py-4 last:sm:col-span-2 last:xl:col-span-1 sm:px-5 sm:py-5">
-              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" :class="metric.surface"><Icon :name="metric.icon" class="h-5 w-5" /></span>
-              <div class="min-w-0">
-                <p class="text-2xl font-black leading-none text-[#101d3f]">{{ formatNumber(metric.value) }}</p>
+          <div class="mt-8 grid w-full grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#182b67]/20 bg-slate-200 shadow-xl shadow-sky-900/10 xl:grid-cols-4">
+            <div v-for="metric in heroMetrics" :key="metric.label" class="flex min-w-0 items-center gap-3 bg-white px-3 py-4 sm:gap-4 sm:px-5 sm:py-5">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11" :class="metric.surface"><Icon :name="metric.icon" class="h-5 w-5" /></span>
+              <div class="min-w-0 flex-1">
+                <p class="text-xl font-black leading-none text-[#101d3f] sm:text-2xl">{{ formatNumber(metric.value) }}</p>
                 <p class="mt-1.5 text-xs font-medium leading-4 text-slate-500">{{ metric.label }}</p>
               </div>
             </div>
@@ -202,11 +202,11 @@
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
-      <div class="app-shell grid gap-x-8 gap-y-10 px-5 py-10 sm:grid-cols-2 sm:px-8 sm:py-12 md:grid-cols-3 lg:grid-cols-[1.4fr_0.75fr_0.75fr_1.15fr]">
-        <div class="sm:col-span-2 md:col-span-3 lg:col-span-1"><div class="flex items-center gap-3"><img src="/img/prazlogo.jpg" alt="Procurement Regulatory Authority of Zimbabwe logo" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-contain"><div class="min-w-0"><p class="text-sm font-black">ZePPs</p><p class="text-xs leading-5 text-slate-400">Zimbabwe Electronic Public Procurement System</p></div></div><p class="mt-4 max-w-lg text-sm leading-6 text-slate-500 lg:max-w-sm">Developed and maintained by the Procurement Regulatory Authority of Zimbabwe, which promotes transparent, fair, competitive and accountable public procurement.</p></div>
+      <div class="app-shell grid grid-cols-2 gap-x-6 gap-y-8 px-5 py-9 sm:gap-x-8 sm:gap-y-10 sm:px-8 sm:py-12 md:grid-cols-3 lg:grid-cols-[1.4fr_0.75fr_0.75fr_1.15fr]">
+        <div class="col-span-2 text-center md:col-span-3 lg:col-span-1 lg:text-left"><div class="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:text-left lg:justify-start"><img src="/img/prazlogo.jpg" alt="Procurement Regulatory Authority of Zimbabwe logo" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-contain"><div class="min-w-0"><p class="text-sm font-black">ZePPs</p><p class="text-xs leading-5 text-slate-400">Zimbabwe Electronic Public Procurement System</p></div></div><p class="mx-auto mt-4 max-w-lg text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6 lg:mx-0 lg:max-w-sm">Developed and maintained by the Procurement Regulatory Authority of Zimbabwe, which promotes transparent, fair, competitive and accountable public procurement.</p></div>
         <div><h3 class="text-sm font-bold">Suppliers</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/register" class="hover:text-emerald-700">Register</NuxtLink></li><li><NuxtLink to="/login" class="hover:text-emerald-700">Sign in</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToTenders">Browse tenders</button></li></ul></div>
         <div><h3 class="text-sm font-bold">Platform</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/modules" class="hover:text-emerald-700">Supplier modules</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToHowItWorks">How it works</button></li><li><a href="https://www.praz.org.zw" class="hover:text-emerald-700">About PRAZ</a></li></ul></div>
-        <div class="sm:col-span-2 md:col-span-1">
+        <div class="col-span-2 border-t border-slate-100 pt-8 md:col-span-1 md:border-t-0 md:pt-0">
           <h3 class="text-sm font-bold">Contact</h3>
           <ul class="mt-4 space-y-3 text-sm text-slate-500">
             <li class="flex items-start gap-2"><Icon name="lucide:map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><address class="not-italic">9th Floor, Pearl House<br>61 Samora Machel Avenue<br>Harare, Zimbabwe</address></li>
@@ -215,7 +215,7 @@
           </ul>
         </div>
       </div>
-      <div class="border-t border-slate-100"><div class="app-shell flex flex-col gap-2 px-5 py-5 text-center text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-left"><p>&copy; {{ new Date().getFullYear() }} Procurement Regulatory Authority of Zimbabwe.</p><p>ZePPs is developed and maintained by PRAZ.</p></div></div>
+      <div class="border-t border-slate-100"><div class="app-shell flex flex-col gap-2 px-5 py-5 text-center text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:text-left"><p>&copy; {{ new Date().getFullYear() }} Procurement Regulatory Authority of Zimbabwe.</p><p class="hidden sm:block">ZePPs is developed and maintained by PRAZ.</p></div></div>
     </footer>
     </template>
   </div>
@@ -253,7 +253,6 @@ const heroMetrics = computed(() => [
   { label: 'Closing within 72 hours', value: closingSoonCount.value, icon: 'lucide:alarm-clock', surface: 'bg-amber-50 text-amber-700' },
   { label: 'Procuring entities', value: stats.value.entities ?? 0, icon: 'lucide:landmark', surface: 'bg-violet-50 text-violet-700' },
   { label: 'Active categories', value: categories.value.length, icon: 'lucide:layout-grid', surface: 'bg-cyan-50 text-cyan-700' },
-  { label: 'Expressions of interest', value: eoiCount.value, icon: 'lucide:messages-square', surface: 'bg-rose-50 text-rose-700' },
 ])
 const tenderFilters = computed(() => [
   { label: 'All methods', value: 'all', count: (stats.value.active_tenders ?? 0) + eoiCount.value },
