@@ -40,9 +40,12 @@
           <input
             v-model.trim="form.company_number"
             type="text"
-            class="input input-bordered w-full"
+            :class="['input input-bordered w-full', errors.company_number ? 'input-error' : '']"
             placeholder="Enter company registration number"
           />
+          <label v-if="errors.company_number" class="label">
+            <span class="label-text-alt text-error">{{ errors.company_number }}</span>
+          </label>
         </fieldset>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -212,6 +212,7 @@ watch(form, (val) => {
 
 const errors = reactive({
   name: '',
+  company_number: '',
   email: '',
   website: '',
   customertype_id: '',
@@ -267,10 +268,11 @@ const nextStep = async () => {
     if (!payload.phone) delete payload.phone;
     if (!payload.website) delete payload.website;
 
-    const { ok, data, error } = await setupOrganisation(payload);
+    const { ok, data, error, errors: fieldErrors } = await setupOrganisation(payload);
     submitting.value = false;
 
     if (!ok) {
+      errors.company_number = fieldErrors?.company_number?.[0] ?? '';
       serverError.value = error || 'Failed to save organisation. Please try again.';
       return;
     }

@@ -465,6 +465,7 @@ const profileForm = reactive({
 })
 const profileErrors = reactive({
   name: '',
+  company_number: '',
   email: '',
   website: '',
   customertype_id: '',
@@ -599,9 +600,10 @@ async function saveCompanyProfile() {
   }
 
   savingProfile.value = true
-  const { ok, error } = await setupOrganisation({ ...profileForm })
+  const { ok, error, errors: fieldErrors } = await setupOrganisation({ ...profileForm })
   savingProfile.value = false
   if (!ok) {
+    profileErrors.company_number = fieldErrors?.company_number?.[0] ?? ''
     toast.error({ title: 'Profile update failed', message: error, position: 'topRight', layout: 2 })
     return
   }

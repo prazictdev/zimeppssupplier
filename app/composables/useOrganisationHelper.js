@@ -5,12 +5,20 @@ export const useOrganisationHelper = () => {
   const extractError = (err, fallback) =>
     err?.data?.message ?? err?.response?._data?.message ?? err?.message ?? fallback;
 
+  const extractValidationErrors = (err) =>
+    err?.data?.errors ?? err?.response?._data?.errors ?? {};
+
   const setupOrganisation = async (payload) => {
     try {
       const data = await client('/api/supplier/v1/organisation/setup', { method: 'POST', body: payload });
-      return { ok: true, data, error: null };
+      return { ok: true, data, error: null, errors: {} };
     } catch (err) {
-      return { ok: false, data: null, error: extractError(err, 'Organisation setup failed.') };
+      return {
+        ok: false,
+        data: null,
+        error: extractError(err, 'Organisation setup failed.'),
+        errors: extractValidationErrors(err),
+      };
     }
   };
 
