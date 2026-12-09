@@ -42,5 +42,16 @@ export default function useUpgrade() {
     }
   }
 
-  return { getEligibleGroups, previewUpgrade, initiateUpgrade, getUpgradeInvoice }
+  async function deleteUpgradeInvoice(uuid) {
+    try {
+      return await client(`/api/supplier/v1/upgrade/invoice/${uuid}`, { method: 'DELETE' })
+    } catch (err) {
+      return {
+        status: false,
+        message: err?.data?.message ?? err?.response?._data?.message ?? 'Failed to delete upgrade invoice.',
+      }
+    }
+  }
+
+  return { getEligibleGroups, previewUpgrade, initiateUpgrade, getUpgradeInvoice, deleteUpgradeInvoice }
 }

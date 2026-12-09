@@ -204,7 +204,18 @@
         </div>
       </div>
 
-      <div v-else class="flex justify-end">
+      <div v-else class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button
+          v-if="invoice.can_delete"
+          type="button"
+          class="btn btn-error btn-outline gap-2"
+          :disabled="deleting"
+          @click="deleteInvoice"
+        >
+          <span v-if="deleting" class="loading loading-spinner loading-xs" />
+          <Icon v-else name="lucide:trash-2" class="h-4 w-4" />
+          {{ deleting ? 'Deleting invoice' : 'Delete invoice' }}
+        </button>
         <NuxtLink :to="`/invoice/upgrade/pay/${route.params.uuid}`" class="btn btn-primary gap-2">
           <Icon name="lucide:credit-card" class="h-4 w-4" />
           Proceed to Payment
@@ -221,14 +232,16 @@ definePageMeta({ layout: 'default' })
 useHead({ title: 'Upgrade Invoice' })
 
 const route = useRoute()
-const { getUpgradeInvoice } = useUpgrade()
-const { user } = useSanctumAuth()
+const { getUpgradeInvoice, deleteUpgradeInvoice } = useUpgrade()
+const { user, refreshIdentity } = useSanctumAuth()
+const toast = useToast()
 
 const company = computed(() => user.value?.data?.company ?? null)
 const currentYear = new Date().getFullYear()
 
 const invoice = ref(null)
 const pending = ref(true)
+const deleting = ref(false)
 
 onMounted(async () => {
   const data = await getUpgradeInvoice(route.params.uuid)
@@ -247,6 +260,38 @@ const invoiceDate = computed(() => {
 
 function formatNum(val) {
   return new Intl.NumberFormat('en-ZW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val ?? 0)
+}
+
+async function deleteInvoice() {
+  if (!invoice.value?.can_delete || deleting.value) return
+
+  const confirmed = window.confirm(
+    `Delete pending invoice ${invoice.value.invoice_number}? Your locked registrations will be unlocked and you can start the upgrade again.`,
+  )
+  if (!confirmed) return
+
+  deleting.value = true
+  const result = await deleteUpgradeInvoice(route.params.uuid)
+  deleting.value = false
+
+  if (!result?.status) {
+    toast.error({
+      title: 'Could not delete invoice',
+      message: result?.message ?? 'The upgrade invoice could not be deleted.',
+      position: 'topRight',
+      layout: 2,
+    })
+    return
+  }
+
+  toast.success({
+    title: 'Invoice deleted',
+    message: 'The pending upgrade invoice was removed and your registrations were unlocked.',
+    position: 'topRight',
+    layout: 2,
+  })
+  await refreshIdentity()
+  await navigateTo('/dashboard')
 }
 
 function printInvoice() {

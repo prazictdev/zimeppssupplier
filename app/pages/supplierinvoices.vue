@@ -105,7 +105,7 @@
                       <span>Settle</span>
                     </NuxtLink>
                     <button
-                      v-if="inv.status === 'PENDING' && isFeeInvoice(inv)"
+                      v-if="canDeleteInvoice(inv)"
                       class="btn btn-xs btn-ghost text-error gap-1"
                       :disabled="deletingId === inv.id"
                       @click="removeInvoice(inv)"
@@ -135,6 +135,8 @@ definePageMeta({ layout: 'default' })
 useHead({ title: 'Invoices' })
 
 const { listInvoices, deleteFeeInvoice } = useSupplierLedger()
+const { deleteUpgradeInvoice } = useUpgrade()
+const { refreshIdentity } = useSanctumAuth()
 const toast = useToast()
 
 const invoices = ref([])
@@ -181,13 +183,27 @@ function isFeeInvoice(inv) {
   return ['BID_SECURITY', 'TENDER_ADMIN_FEE'].includes(inv.type)
 }
 
+function canDeleteInvoice(inv) {
+  if (inv.status !== 'PENDING' || inv.latest_transaction) return false
+
+  return isFeeInvoice(inv) || inv.type === 'UPGRADE'
+}
+
 async function removeInvoice(inv) {
-  if (!confirm(`Delete pending invoice ${inv.invoice_number}? You can generate it again from the desktop app.`)) return
+  const description = inv.type === 'UPGRADE'
+    ? 'Your locked registrations will be unlocked and you can start the upgrade again.'
+    : 'You can generate it again from the desktop app.'
+  if (!confirm(`Delete pending invoice ${inv.invoice_number}? ${description}`)) return
   deletingId.value = inv.id
-  const { ok, error } = await deleteFeeInvoice(inv.id)
+  const result = inv.type === 'UPGRADE'
+    ? await deleteUpgradeInvoice(inv.uuid)
+    : await deleteFeeInvoice(inv.id)
+  const ok = inv.type === 'UPGRADE' ? result?.status === true : result.ok
+  const error = result?.message ?? result?.error
   deletingId.value = null
   if (ok) {
     invoices.value = invoices.value.filter(i => i.id !== inv.id)
+    await refreshIdentity()
     toast.success({
       title: 'Invoice deleted',
       message: 'The pending invoice has been removed.',
