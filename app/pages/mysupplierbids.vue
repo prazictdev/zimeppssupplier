@@ -7,9 +7,6 @@
           Supplier response workspace
         </div>
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">My bids</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-base-content/65 sm:text-base">
-          Prepare responses, watch closing dates and keep track of every signed and sealed submission.
-        </p>
       </div>
       <NuxtLink to="/supplieropportunities" class="btn btn-primary w-full sm:w-auto">
         <Icon name="lucide:search" class="h-4 w-4" />
