@@ -7,7 +7,7 @@
         <div>
           <h1 class="text-2xl font-bold flex items-center gap-2">
             <Icon name="lucide:receipt" class="h-6 w-6" />
-            Registration Invoices
+            Invoices
           </h1>
           <p class="mt-1 text-green-100 text-sm">All invoices issued for your supplier registrations and upgrades.</p>
         </div>
