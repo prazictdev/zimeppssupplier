@@ -303,32 +303,83 @@
                         <label class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-box border border-primary/20 bg-base-100 px-3 py-2 text-sm font-semibold sm:w-auto sm:justify-start sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"><span>{{ tender.lot_rules.requires_all_lines ? 'Required response' : (productGroup.selected ? 'Responding' : 'Include product') }}</span><input type="checkbox" class="checkbox checkbox-primary checkbox-sm shrink-0" :checked="productGroup.selected" :disabled="tender.lot_rules.requires_all_lines" @change="toggleProduct(productGroup.lot.id, productGroup.product.id)"></label>
                       </div>
                       <div v-if="productGroup.selected" class="space-y-3 p-4">
-                        <div class="overflow-hidden rounded-lg border border-base-200">
-                          <div class="border-b border-base-200 bg-base-200/50 px-3 py-2"><h5 class="font-semibold">1. Product specifications</h5><p class="text-xs text-base-content/55">Confirm compliance or provide full details of an equivalent alternative.</p></div>
-                          <div v-if="productGroup.product.specifications?.length" class="divide-y divide-base-200">
-                            <div v-for="specification in productGroup.product.specifications" :key="specification.id" class="grid min-w-0 gap-4 p-3 sm:p-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                              <div class="min-w-0">
-                                <p class="break-words font-medium">{{ specification.label }}</p>
-                                <div class="mt-2 rounded-box bg-base-200/60 p-3">
-                                  <p class="text-xs text-base-content/50">Requirement</p>
-                                  <p class="mt-1 break-words text-sm">{{ specification.value || '—' }}</p>
-                                  <span :class="['badge badge-xs mt-2', specification.acceptance_policy === 'MANDATORY' ? 'badge-error' : specification.acceptance_policy === 'PREFERRED' ? 'badge-info' : 'badge-success']">{{ specificationPolicyLabel(specification.acceptance_policy) }}</span>
-                                </div>
+                        <div class="overflow-hidden rounded-box border border-base-300 bg-base-100">
+                          <div class="flex flex-col gap-3 border-b border-base-300 bg-base-200/45 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-start gap-3">
+                              <span class="badge badge-neutral badge-outline mt-0.5 shrink-0">1</span>
+                              <div>
+                                <h5 class="font-bold text-base-content">Product specifications</h5>
+                                <p class="mt-0.5 text-xs leading-5 text-base-content/60">Compare each published requirement and record what you will supply.</p>
                               </div>
-                              <div class="min-w-0">
-                                <label class="text-xs font-medium text-base-content/60" :for="`specification-${productGroup.lot.id}-${specification.id}`">Your response</label>
-                                <select :id="`specification-${productGroup.lot.id}-${specification.id}`" v-model="response.specification_compliance[productGroup.lot.id][specification.id].status" class="select select-sm mt-1 w-full"><option value="">Select response</option><option value="COMPLIANT">Compliant</option><option v-if="specification.acceptance_policy !== 'MANDATORY'" value="ALTERNATIVE">Alternative offered</option><option value="NOT_COMPLIANT">Not compliant</option></select>
-                                <div v-if="response.specification_compliance[productGroup.lot.id][specification.id].status === 'ALTERNATIVE'" class="mt-3 min-w-0 space-y-3 rounded-box border border-warning/30 bg-warning/5 p-3">
-                                  <input v-model.trim="response.specification_compliance[productGroup.lot.id][specification.id].offered_value" class="input input-sm w-full" placeholder="Offered specification or value">
-                                  <input v-model.trim="response.specification_compliance[productGroup.lot.id][specification.id].manufacturer_model" class="input input-sm w-full" placeholder="Manufacturer / model (optional)">
-                                  <RichTextEditor v-model="response.specification_compliance[productGroup.lot.id][specification.id].explanation" placeholder="Explain how the alternative is equivalent" />
-                                  <div class="grid gap-2 sm:flex sm:flex-wrap"><button type="button" class="btn btn-outline btn-warning btn-xs w-full sm:w-auto" @click="openSpecificationMediaPicker(productGroup.lot.id, specification.id)"><Icon name="lucide:library" class="h-3.5 w-3.5" />Choose datasheet</button><label class="btn btn-warning btn-xs w-full sm:w-auto"><Icon name="lucide:upload" class="h-3.5 w-3.5" />Upload datasheet<input type="file" class="hidden" @change="captureAlternativeDocument(productGroup.lot.id, specification.id, $event)"></label></div>
-                                  <div v-if="response.specification_compliance[productGroup.lot.id][specification.id].supporting_document?.name" class="flex min-w-0 items-center gap-2 rounded-box bg-success/10 px-2 py-2 text-xs text-success"><Icon name="lucide:file-check-2" class="h-3.5 w-3.5 shrink-0" /><span class="min-w-0 flex-1 truncate">{{ response.specification_compliance[productGroup.lot.id][specification.id].supporting_document.name }}</span></div>
+                            </div>
+                            <span v-if="productGroup.product.specifications?.length" class="badge badge-ghost shrink-0 self-start sm:self-auto">
+                              {{ answeredSpecificationCount(productGroup) }} of {{ productGroup.product.specifications.length }} answered
+                            </span>
+                          </div>
+
+                          <div v-if="productGroup.product.specifications?.length">
+                            <div class="hidden grid-cols-[minmax(0,1fr)_minmax(16rem,0.85fr)] gap-8 border-b border-base-300 bg-base-200/20 px-5 py-2 text-xs font-semibold text-base-content/55 md:grid">
+                              <span>Published requirement</span>
+                              <span>Your response</span>
+                            </div>
+
+                            <div class="divide-y divide-base-300">
+                              <div
+                                v-for="specification in productGroup.product.specifications"
+                                :key="specification.id"
+                                class="grid min-w-0 gap-4 px-4 py-5 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.85fr)] md:gap-8 md:px-5"
+                              >
+                                <div class="min-w-0 md:pt-1">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    <p class="break-words font-semibold text-base-content">{{ specification.label }}</p>
+                                    <span
+                                      :class="[
+                                        'badge badge-sm badge-soft',
+                                        specification.acceptance_policy === 'MANDATORY'
+                                          ? 'badge-error'
+                                          : specification.acceptance_policy === 'PREFERRED'
+                                            ? 'badge-info'
+                                            : 'badge-success',
+                                      ]"
+                                    >
+                                      {{ specificationPolicyLabel(specification.acceptance_policy) }}
+                                    </span>
+                                  </div>
+                                  <p class="mt-2 break-words text-base leading-6 text-base-content/75">{{ specification.value || 'No value specified' }}</p>
+                                </div>
+
+                                <div class="min-w-0">
+                                  <label class="mb-1.5 block text-xs font-semibold text-base-content/60 md:hidden" :for="`specification-${productGroup.lot.id}-${specification.id}`">Your response</label>
+                                  <select
+                                    :id="`specification-${productGroup.lot.id}-${specification.id}`"
+                                    v-model="response.specification_compliance[productGroup.lot.id][specification.id].status"
+                                    :class="['select w-full', specificationResponseClass(response.specification_compliance[productGroup.lot.id][specification.id].status)]"
+                                  >
+                                    <option value="">Select response</option>
+                                    <option value="COMPLIANT">Compliant</option>
+                                    <option v-if="specification.acceptance_policy !== 'MANDATORY'" value="ALTERNATIVE">Alternative offered</option>
+                                    <option value="NOT_COMPLIANT">Not compliant</option>
+                                  </select>
+
+                                  <div v-if="response.specification_compliance[productGroup.lot.id][specification.id].status === 'ALTERNATIVE'" class="mt-3 min-w-0 space-y-3 rounded-box border border-warning/30 bg-warning/5 p-4">
+                                    <div class="flex items-start gap-2 text-sm text-warning">
+                                      <Icon name="lucide:info" class="mt-0.5 h-4 w-4 shrink-0" />
+                                      <p class="leading-5">Describe the alternative and attach evidence showing that it is equivalent.</p>
+                                    </div>
+                                    <input v-model.trim="response.specification_compliance[productGroup.lot.id][specification.id].offered_value" class="input input-sm w-full" placeholder="Offered specification or value">
+                                    <input v-model.trim="response.specification_compliance[productGroup.lot.id][specification.id].manufacturer_model" class="input input-sm w-full" placeholder="Manufacturer / model (optional)">
+                                    <RichTextEditor v-model="response.specification_compliance[productGroup.lot.id][specification.id].explanation" placeholder="Explain how the alternative is equivalent" />
+                                    <div class="grid gap-2 sm:flex sm:flex-wrap">
+                                      <button type="button" class="btn btn-outline btn-warning btn-xs w-full sm:w-auto" @click="openSpecificationMediaPicker(productGroup.lot.id, specification.id)"><Icon name="lucide:library" class="h-3.5 w-3.5" />Choose datasheet</button>
+                                      <label class="btn btn-warning btn-xs w-full sm:w-auto"><Icon name="lucide:upload" class="h-3.5 w-3.5" />Upload datasheet<input type="file" class="hidden" @change="captureAlternativeDocument(productGroup.lot.id, specification.id, $event)"></label>
+                                    </div>
+                                    <div v-if="response.specification_compliance[productGroup.lot.id][specification.id].supporting_document?.name" class="flex min-w-0 items-center gap-2 rounded-box bg-success/10 px-3 py-2 text-xs text-success"><Icon name="lucide:file-check-2" class="h-3.5 w-3.5 shrink-0" /><span class="min-w-0 flex-1 truncate">{{ response.specification_compliance[productGroup.lot.id][specification.id].supporting_document.name }}</span></div>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           </div>
-                          <p v-else class="p-3 text-sm text-base-content/50">No specifications provided.</p>
+                          <p v-else class="p-4 text-sm text-base-content/50">No specifications provided.</p>
                         </div>
                         <div v-for="(questionGroup, groupIndex) in productGroup.questionGroups" :key="questionGroup.key" class="overflow-hidden rounded-lg border border-base-200"><h5 class="border-b border-base-200 bg-base-200/50 px-3 py-2 font-semibold">{{ groupIndex + 2 }}. {{ questionGroup.title }}</h5><div class="space-y-3 p-3"><div v-for="question in questionGroup.questions" :key="question.id" class="rounded-lg border border-base-200 p-4"><p class="font-medium">{{ question.question }}</p><ResponseField v-model="response.technical[question.id]" :type="question.response_type" :media-only="question.response_type === 'UPLOAD'" class="mt-3" @choose-media="openTechnicalQuestionMediaPicker(question.id)" /></div></div></div>
                       </div>
@@ -1778,6 +1829,20 @@ async function captureAlternativeDocument(lotId, specificationId, event) {
 
 function specificationPolicyLabel(policy) {
   return ({ MANDATORY: 'Mandatory — exact match', EQUIVALENT_ALLOWED: 'Equivalent allowed', PREFERRED: 'Preferred' })[policy] ?? 'Equivalent allowed';
+}
+
+function specificationResponseClass(status) {
+  return ({
+    COMPLIANT: 'select-success',
+    ALTERNATIVE: 'select-warning',
+    NOT_COMPLIANT: 'select-error',
+  })[status] ?? '';
+}
+
+function answeredSpecificationCount(productGroup) {
+  return (productGroup.product.specifications ?? []).filter((specification) => (
+    response.specification_compliance[productGroup.lot.id]?.[specification.id]?.status
+  )).length;
 }
 
 function formatFileSize(size) {
