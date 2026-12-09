@@ -1,14 +1,8 @@
 <template>
-  <div class="space-y-6 pb-10">
-    <header class="flex flex-col gap-5 border-b border-base-300 pb-6 lg:flex-row lg:items-end lg:justify-between">
-      <div class="max-w-2xl">
-        <div class="mb-2 flex items-center gap-2 text-sm font-medium text-base-content/55">
-          <Icon name="lucide:briefcase-business" class="h-4 w-4" />
-          Supplier response workspace
-        </div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">My bids</h1>
-      </div>
-      <NuxtLink to="/supplieropportunities" class="btn btn-primary w-full sm:w-auto">
+  <div class="space-y-4 pb-8">
+    <header class="flex flex-col gap-3 border-b border-base-300 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <h1 class="text-3xl font-bold tracking-tight">My bids</h1>
+      <NuxtLink to="/supplieropportunities" class="btn btn-primary btn-md w-full sm:w-auto">
         <Icon name="lucide:search" class="h-4 w-4" />
         Find opportunities
       </NuxtLink>
@@ -45,52 +39,49 @@
 
     <template v-else>
       <section aria-label="Bid summary" class="grid overflow-hidden rounded-box border border-base-300 bg-base-100 sm:grid-cols-3">
-        <div class="flex items-center gap-4 border-b border-base-300 p-4 sm:border-r sm:border-b-0 sm:p-5">
-          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-box bg-warning/12 text-warning">
+        <div class="flex items-center gap-3 border-b border-base-300 p-3 sm:border-r sm:border-b-0 sm:p-4">
+          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-box bg-warning/12 text-warning">
             <Icon name="lucide:file-pen-line" class="h-5 w-5" />
           </div>
           <div>
-            <p class="text-2xl font-bold tabular-nums">{{ summary.drafts }}</p>
+            <p class="text-xl font-bold tabular-nums">{{ summary.drafts }}</p>
             <p class="text-sm text-base-content/55">Responses in progress</p>
           </div>
         </div>
-        <div class="flex items-center gap-4 border-b border-base-300 p-4 sm:border-r sm:border-b-0 sm:p-5">
-          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-box bg-success/12 text-success">
+        <div class="flex items-center gap-3 border-b border-base-300 p-3 sm:border-r sm:border-b-0 sm:p-4">
+          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-box bg-success/12 text-success">
             <Icon name="lucide:shield-check" class="h-5 w-5" />
           </div>
           <div>
-            <p class="text-2xl font-bold tabular-nums">{{ summary.submitted }}</p>
+            <p class="text-xl font-bold tabular-nums">{{ summary.submitted }}</p>
             <p class="text-sm text-base-content/55">Signed and sealed</p>
           </div>
         </div>
-        <div class="flex items-center gap-4 p-4 sm:p-5">
-          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-box bg-error/12 text-error">
+        <div class="flex items-center gap-3 p-3 sm:p-4">
+          <div class="grid h-9 w-9 shrink-0 place-items-center rounded-box bg-error/12 text-error">
             <Icon name="lucide:circle-alert" class="h-5 w-5" />
           </div>
           <div>
-            <p class="text-2xl font-bold tabular-nums">{{ summary.attention }}</p>
+            <p class="text-xl font-bold tabular-nums">{{ summary.attention }}</p>
             <p class="text-sm text-base-content/55">Need attention</p>
           </div>
         </div>
       </section>
 
       <section class="space-y-3" aria-labelledby="responses-heading">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 id="responses-heading" class="text-lg font-bold">Response workspace</h2>
-            <p class="text-sm text-base-content/55">{{ filteredBids.length }} of {{ bids.length }} responses shown</p>
-          </div>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <h2 id="responses-heading" class="text-lg font-bold">Responses</h2>
           <div class="grid gap-2 sm:grid-cols-[minmax(15rem,1fr)_auto_auto]">
-            <label class="input input-sm w-full sm:min-w-64">
+            <label class="input input-md w-full sm:min-w-64">
               <Icon name="lucide:search" class="h-4 w-4 text-base-content/45" />
               <input v-model.trim="searchTerm" type="search" placeholder="Search title, reference or entity" aria-label="Search bids">
             </label>
-            <select v-model="typeFilter" class="select select-sm" aria-label="Filter by response type">
+            <select v-model="typeFilter" class="select select-md" aria-label="Filter by response type">
               <option value="ALL">All response types</option>
               <option value="TENDER">Tenders</option>
               <option value="EOI">Expressions of interest</option>
             </select>
-            <select v-model="statusFilter" class="select select-sm" aria-label="Filter by response status">
+            <select v-model="statusFilter" class="select select-md" aria-label="Filter by response status">
               <option value="ALL">All statuses</option>
               <option value="DRAFT">In progress</option>
               <option value="SUBMITTED">Signed and sealed</option>
@@ -112,10 +103,10 @@
           <article
             v-for="bid in filteredBids"
             :key="bid.uuid"
-            class="relative border-b border-base-300 p-4 last:border-b-0 sm:p-5"
+            class="relative border-b border-base-300 p-4 last:border-b-0"
           >
             <div class="absolute inset-y-0 left-0 w-1" :class="bid.response_type === 'EOI' ? 'bg-info' : 'bg-success'" />
-            <div class="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(10rem,.65fr)_minmax(11rem,.75fr)_auto] xl:items-center">
+            <div class="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(10rem,.65fr)_minmax(11rem,.75fr)_14rem] xl:items-center">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="badge badge-sm" :class="bid.response_type === 'EOI' ? 'badge-info badge-soft' : 'badge-success badge-soft'">
@@ -148,26 +139,25 @@
                   <Icon :name="statusMeta(bid).icon" class="h-3.5 w-3.5" />
                   {{ statusMeta(bid).label }}
                 </span>
-                <p class="mt-2 text-xs leading-5 text-base-content/55">{{ statusMeta(bid).description }}</p>
               </div>
 
-              <div class="flex flex-col gap-2 sm:flex-row xl:w-48 xl:flex-col">
+              <div class="flex flex-col gap-2 sm:flex-row xl:flex-col">
                 <NuxtLink
                   v-if="bid.status === 'DRAFT' && bid.can_edit"
                   :to="responseLink(bid)"
-                  class="btn btn-neutral btn-sm flex-1"
+                  class="btn btn-neutral btn-md flex-1"
                 >
                   <Icon name="lucide:file-pen-line" /> Continue response
                 </NuxtLink>
                 <template v-else-if="bid.status !== 'DRAFT'">
-                  <NuxtLink :to="submittedResponseLink(bid)" class="btn btn-neutral btn-sm flex-1">
+                  <NuxtLink :to="submittedResponseLink(bid)" class="btn btn-neutral btn-md flex-1">
                     <Icon name="lucide:milestone" />
                     Track stages
                   </NuxtLink>
                   <button
                     v-if="bid.can_recall"
                     type="button"
-                    class="btn btn-ghost btn-sm flex-1 text-warning"
+                    class="btn btn-outline btn-warning btn-md flex-1"
                     @click="openRecall(bid)"
                   >
                     <Icon name="lucide:undo-2" /> Recall response
@@ -182,11 +172,11 @@
             >
               <div class="flex min-w-0 items-center gap-2 text-xs text-base-content/55">
                 <Icon name="lucide:fingerprint" class="h-4 w-4 shrink-0" />
-                <span>Submission receipt</span>
+                <span>Receipt</span>
                 <code class="truncate rounded bg-base-200 px-2 py-1 font-mono text-base-content/70">{{ compactReceipt(latestVersion(bid).receipt_hash) }}</code>
                 <span v-if="latestVersion(bid)?.recalled_at" class="badge badge-warning badge-soft badge-xs">Recalled</span>
               </div>
-              <button type="button" class="btn btn-ghost btn-xs self-start sm:self-auto" @click="copyReceipt(latestVersion(bid).receipt_hash)">
+              <button type="button" class="btn btn-ghost btn-sm self-start sm:self-auto" @click="copyReceipt(latestVersion(bid).receipt_hash)">
                 <Icon name="lucide:copy" class="h-3.5 w-3.5" /> Copy receipt
               </button>
             </div>
