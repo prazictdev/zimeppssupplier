@@ -56,6 +56,7 @@
                   <th>#</th>
                   <th>Category</th>
                   <th>Section</th>
+                  <th>Supplier type</th>
                   <th>Code</th>
                   <th></th>
                 </tr>
@@ -65,6 +66,7 @@
                   <td class="text-base-content/50 font-mono text-xs">{{ idx + 1 }}</td>
                   <td class="font-medium text-sm text-base-content">{{ reg.suppliercategory?.name }}</td>
                   <td class="text-sm text-base-content/60">{{ reg.suppliercategory?.section?.name ?? '—' }}</td>
+                  <td class="text-sm text-base-content/60">{{ reg.suppliertype?.name ?? '—' }}</td>
                   <td>
                     <span v-if="reg.suppliercategory?.code" class="badge badge-ghost badge-sm font-mono">
                       {{ reg.suppliercategory.code }}
@@ -186,6 +188,49 @@
       </form>
     </dialog>
 
+    <dialog ref="typeModalRef" class="modal" @cancel.prevent="closeTypeModal">
+      <div class="modal-box max-w-lg">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-bold text-base-content">Select supplier type</h3>
+            <p class="mt-1 text-sm leading-5 text-base-content/60">
+              Choose how your company supplies <strong class="text-base-content">{{ pendingCategory?.name }}</strong>.
+            </p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-circle btn-sm" aria-label="Close supplier type selection" @click="closeTypeModal">
+            <Icon name="lucide:x" class="h-4 w-4" />
+          </button>
+        </div>
+
+        <div class="mt-5 rounded-box border border-base-300 bg-base-200/40 p-4">
+          <label class="fieldset">
+            <span class="fieldset-legend">Supplier type</span>
+            <select v-model="selectedSupplierTypeId" class="select w-full" :class="typeError ? 'select-error' : ''">
+              <option :value="null" disabled>Select supplier type</option>
+              <option v-for="type in supplierTypes" :key="type.id" :value="type.id">
+                {{ type.name }}
+              </option>
+            </select>
+            <span v-if="typeError" class="mt-1 text-xs text-error">{{ typeError }}</span>
+            <span v-else class="mt-1 text-xs text-base-content/50">
+              These options are configured for the {{ pendingCategory?.section?.name ?? 'selected' }} section.
+            </span>
+          </label>
+        </div>
+
+        <div class="modal-action">
+          <button type="button" class="btn" :disabled="saving === pendingCategory?.id" @click="closeTypeModal">Cancel</button>
+          <button type="button" class="btn btn-primary" :disabled="saving === pendingCategory?.id" @click="confirmSupplierType">
+            <span v-if="saving === pendingCategory?.id" class="loading loading-spinner loading-xs" />
+            Add category
+          </button>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button type="button" @click="closeTypeModal">close</button>
+      </form>
+    </dialog>
+
     <dialog ref="addMoreModalRef" class="modal" @cancel.prevent>
       <div class="modal-box max-w-md">
         <div class="flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
@@ -219,9 +264,14 @@ const loading = ref(true)
 const error = ref(false)
 const modalRef = ref(null)
 const addMoreModalRef = ref(null)
+const typeModalRef = ref(null)
 const search = ref('')
 const saving = ref(null)
 const deleting = ref(null)
+const pendingCategory = ref(null)
+const supplierTypes = ref([])
+const selectedSupplierTypeId = ref(null)
+const typeError = ref('')
 
 const selected = computed(() => props.application.suppliercategories ?? [])
 
@@ -263,8 +313,17 @@ function openModal() {
 }
 
 function closeModal() {
+  closeTypeModal()
   addMoreModalRef.value?.close()
   modalRef.value?.close()
+}
+
+function closeTypeModal() {
+  typeModalRef.value?.close()
+  pendingCategory.value = null
+  supplierTypes.value = []
+  selectedSupplierTypeId.value = null
+  typeError.value = ''
 }
 
 function continueSelecting() {
@@ -279,19 +338,75 @@ async function pick(cat) {
   if (isSelected(cat.id) || saving.value) return
   saving.value = cat.id
   try {
-    const res = await client('/api/supplier/v1/registrations', {
-      method: 'POST',
-      body: { suppliercategory_id: cat.id },
+    const response = await client(`/api/supplier/v1/supplier-categories/${cat.id}/types`, {
+      method: 'GET',
     })
-    emit('select', res.data)
+    const types = response?.data ?? []
+
+    if (!types.length) {
+      await saveRegistration(cat, null)
+      return
+    }
+
+    pendingCategory.value = cat
+    supplierTypes.value = types
+    selectedSupplierTypeId.value = null
+    typeError.value = ''
     await nextTick()
-    addMoreModalRef.value?.showModal()
+    typeModalRef.value?.showModal()
   } catch (error) {
     toast.error({
-      title: 'Category could not be added',
+      title: 'Supplier types could not be loaded',
       message: error?.data?.message
         ?? error?.response?._data?.message
         ?? 'Please check your connection and try again.',
+      position: 'topRight',
+      layout: 2,
+    })
+  } finally {
+    saving.value = null
+  }
+}
+
+async function confirmSupplierType() {
+  if (!pendingCategory.value) return
+  if (!selectedSupplierTypeId.value) {
+    typeError.value = 'Select a supplier type to continue.'
+    return
+  }
+
+  typeError.value = ''
+  await saveRegistration(pendingCategory.value, selectedSupplierTypeId.value)
+}
+
+async function saveRegistration(category, supplierTypeId) {
+  saving.value = category.id
+  try {
+    const res = await client('/api/supplier/v1/registrations', {
+      method: 'POST',
+      body: {
+        suppliercategory_id: category.id,
+        suppliertype_id: supplierTypeId,
+      },
+    })
+    emit('select', res.data)
+    closeTypeModal()
+    await nextTick()
+    addMoreModalRef.value?.showModal()
+  } catch (error) {
+    const message = error?.data?.errors?.suppliertype_id?.[0]
+      ?? error?.data?.message
+      ?? error?.response?._data?.message
+      ?? 'Please check your connection and try again.'
+
+    if (supplierTypeId) {
+      typeError.value = message
+      return
+    }
+
+    toast.error({
+      title: 'Category could not be added',
+      message,
       position: 'topRight',
       layout: 2,
     })
