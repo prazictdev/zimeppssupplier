@@ -115,13 +115,13 @@
 
           <div v-else-if="activeTab === 'awards'" class="overflow-x-auto">
             <table class="table table-sm">
-              <thead><tr><th>Opportunity</th><th>Recommended supplier</th><th>Amount</th><th>Status</th><th>Published</th></tr></thead>
+              <thead><tr><th>Opportunity</th><th>Awarded supplier</th><th>Amount</th><th>Your outcome</th><th>Published</th></tr></thead>
               <tbody>
                 <tr v-for="award in activeState.items.slice(0, 5)" :key="award.uuid" class="hover">
                   <td><p class="font-semibold">{{ award.tender?.title || '—' }}</p><p class="text-xs text-base-content/50">{{ award.tender?.entity?.name || 'Procuring entity' }}</p></td>
                   <td>{{ award.supplier?.name || '—' }}</td>
-                  <td class="font-mono">{{ formatMoney(award.amount, award.currency_code) }}</td>
-                  <td><span class="badge badge-sm" :class="award.status === 'FINALIZED' ? 'badge-success badge-soft' : 'badge-warning badge-soft'">{{ pretty(award.status) }}</span></td>
+                  <td class="font-mono">{{ award.is_winner ? formatMoney(award.amount, award.currency_code) : '—' }}</td>
+                  <td><span class="badge badge-sm badge-soft" :class="award.is_winner ? 'badge-success' : 'badge-error'">{{ award.is_winner ? 'Awarded' : 'Not awarded' }}</span></td>
                   <td>{{ formatDateTime(award.published_at) }}</td>
                 </tr>
               </tbody>
@@ -301,11 +301,11 @@
                   <div class="card-body gap-2 p-4">
                     <div class="flex items-start justify-between gap-2">
                       <p class="min-w-0 flex-1 text-sm font-semibold leading-5">{{ award.tender?.title || 'Award notice' }}</p>
-                      <span class="badge badge-sm shrink-0" :class="award.status === 'FINALIZED' ? 'badge-success badge-soft' : 'badge-warning badge-soft'">{{ pretty(award.status) }}</span>
+                      <span class="badge badge-sm badge-soft shrink-0" :class="award.is_winner ? 'badge-success' : 'badge-error'">{{ award.is_winner ? 'Awarded' : 'Not awarded' }}</span>
                     </div>
                     <div class="flex items-end justify-between gap-3 text-xs">
                       <p class="min-w-0 truncate text-base-content/55">{{ award.supplier?.name || 'Supplier not specified' }}</p>
-                      <p class="shrink-0 font-semibold">{{ formatMoney(award.amount, award.currency_code) }}</p>
+                      <p class="shrink-0 font-semibold">{{ award.is_winner ? formatMoney(award.amount, award.currency_code) : '—' }}</p>
                     </div>
                   </div>
                 </div>
