@@ -122,7 +122,11 @@ const error = ref('');
 onMounted(async () => {
   const [filterResult, bidsResult] = await Promise.all([publicTenders.getRestrictedTenderFilters(), bidApi.listBids()]);
   if (filterResult.ok) Object.assign(options, filterResult.data?.data ?? {});
-  if (bidsResult.ok) addedUuids.value = new Set((bidsResult.data ?? []).map((bid) => bid.tender_uuid));
+  if (bidsResult.ok) {
+    addedUuids.value = new Set((bidsResult.data ?? [])
+      .filter(bid => bid.response_type === 'TENDER')
+      .map(bid => bid.tender_uuid));
+  }
   await loadTenders();
 });
 
