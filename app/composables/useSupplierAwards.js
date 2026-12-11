@@ -13,5 +13,10 @@ export const useSupplierAwards = () => {
     body: { grounds },
   })
 
-  return { listAwards, getAward, lodgeChallenge }
+  const acceptAward = async (uuid, document) => client(`/api/v1/tenders/${uuid}/award/accept`, {
+    method: 'POST',
+    body: document,
+  })
+
+  return { listAwards, getAward, lodgeChallenge, acceptAward }
 }
