@@ -34,9 +34,15 @@
           </div>
 
           <div v-if="award.status === 'PUBLISHED' && countdownSeconds(award) > 0" class="rounded-box border border-warning/30 bg-warning/10 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-warning-content/70">Standstill period</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-warning-content/70">{{ award.is_winner ? 'Standstill period' : 'Challenge window' }}</p>
             <p class="mt-1 text-lg font-semibold tabular-nums">{{ countdownLabel(award) }}</p>
-            <p class="text-xs text-base-content/55">Acceptance opens when this counter reaches zero.</p>
+            <p class="text-xs text-base-content/55">{{ award.is_winner ? 'Acceptance opens when this counter reaches zero.' : 'Lodge any challenge before this counter reaches zero.' }}</p>
+            <a v-if="!award.is_winner && award.letter?.url" :href="award.letter.url" target="_blank" rel="noopener" class="btn btn-warning btn-sm mt-3"><Icon name="lucide:download" class="h-4 w-4" />Download rejection letter</a>
+          </div>
+
+          <div v-else-if="award.status === 'PUBLISHED' && !award.is_winner && !award.challenge" class="alert alert-info">
+            <Icon name="lucide:clock-alert" class="h-5 w-5" />
+            <span>The challenge window has closed.</span>
           </div>
 
           <div v-if="award.is_winner && award.awarded_scopes?.length" class="overflow-x-auto rounded-box border border-base-200">
@@ -48,7 +54,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <a v-if="award.letter?.url" :href="award.letter.url" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><Icon name="lucide:download" class="h-4 w-4" />Download {{ award.is_winner ? 'award' : 'rejection' }} letter</a>
+            <a v-if="award.is_winner && award.letter?.url" :href="award.letter.url" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><Icon name="lucide:download" class="h-4 w-4" />Download award letter</a>
             <span v-if="award.acceptance" class="badge badge-success badge-lg"><Icon name="lucide:badge-check" class="h-4 w-4" />Award accepted {{ formatDate(award.acceptance.accepted_at) }}</span>
           </div>
 
@@ -102,7 +108,7 @@ function formatDate(value) { return value ? new Date(value).toLocaleString('en-Z
 function formatMoney(value, currency) { const amount = Number(value); return Number.isFinite(amount) ? `${currency || 'USD'} ${amount.toLocaleString('en-ZW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—' }
 function canChallenge(award) { return award.status === 'PUBLISHED' && countdownSeconds(award) > 0 }
 function countdownSeconds(award) { return Math.max(0, Number(award.standstill_remaining_seconds || 0) - Math.floor((clock.value - Number(award._loadedAt || clock.value)) / 1000)) }
-function countdownLabel(award) { const seconds = countdownSeconds(award); const days = Math.floor(seconds / 86400); const hours = Math.floor((seconds % 86400) / 3600); const minutes = Math.floor((seconds % 3600) / 60); return `${days}d ${hours}h ${minutes}m` }
+function countdownLabel(award) { const seconds = countdownSeconds(award); const days = Math.floor(seconds / 86400); const hours = Math.floor((seconds % 86400) / 3600); const minutes = Math.floor((seconds % 3600) / 60); const remainder = seconds % 60; return `${days}d ${hours}h ${minutes}m ${remainder}s` }
 function messageFrom(exception, fallback) { return exception?.data?.message || exception?.response?._data?.message || exception?.message || fallback }
 
 async function load(targetPage = 1) {
