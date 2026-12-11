@@ -115,14 +115,23 @@
 
           <div v-else-if="activeTab === 'awards'" class="overflow-x-auto">
             <table class="table table-sm">
-              <thead><tr><th>Opportunity</th><th>Awarded supplier</th><th>Amount</th><th>Your outcome</th><th>Published</th></tr></thead>
+              <thead><tr><th>Opportunity</th><th>Your outcome</th><th>Standstill period</th><th>Published</th><th class="text-right">Actions</th></tr></thead>
               <tbody>
                 <tr v-for="award in activeState.items.slice(0, 5)" :key="award.uuid" class="hover">
                   <td><p class="font-semibold">{{ award.tender?.title || '—' }}</p><p class="text-xs text-base-content/50">{{ award.tender?.entity?.name || 'Procuring entity' }}</p></td>
-                  <td>{{ award.supplier?.name || '—' }}</td>
-                  <td class="font-mono">{{ award.is_winner ? formatMoney(award.amount, award.currency_code) : '—' }}</td>
                   <td><span class="badge badge-sm badge-soft" :class="award.is_winner ? 'badge-success' : 'badge-error'">{{ award.is_winner ? 'Awarded' : 'Not awarded' }}</span></td>
+                  <td>
+                    <p class="font-mono font-semibold tabular-nums" :class="countdownSeconds(award) > 0 ? 'text-warning-content' : 'text-base-content/45'">{{ countdownSeconds(award) > 0 ? countdownLabel(award) : 'Closed' }}</p>
+                    <p class="text-xs text-base-content/45">{{ award.is_winner ? 'Standstill' : 'Challenge window' }}</p>
+                  </td>
                   <td>{{ formatDateTime(award.published_at) }}</td>
+                  <td>
+                    <div class="flex justify-end gap-2">
+                      <a v-if="award.letter?.url" :href="award.letter.url" target="_blank" rel="noopener" class="btn btn-outline btn-xs"><Icon name="lucide:download" class="h-3.5 w-3.5" />Download</a>
+                      <NuxtLink v-if="canChallengeAward(award)" to="/mysupplierawards" class="btn btn-warning btn-xs"><Icon name="lucide:scale" class="h-3.5 w-3.5" />Challenge</NuxtLink>
+                      <span v-else-if="award.challenge" class="badge badge-warning badge-soft badge-sm">Challenge lodged</span>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -303,9 +312,14 @@
                       <p class="min-w-0 flex-1 text-sm font-semibold leading-5">{{ award.tender?.title || 'Award notice' }}</p>
                       <span class="badge badge-sm badge-soft shrink-0" :class="award.is_winner ? 'badge-success' : 'badge-error'">{{ award.is_winner ? 'Awarded' : 'Not awarded' }}</span>
                     </div>
-                    <div class="flex items-end justify-between gap-3 text-xs">
-                      <p class="min-w-0 truncate text-base-content/55">{{ award.supplier?.name || 'Supplier not specified' }}</p>
-                      <p class="shrink-0 font-semibold">{{ award.is_winner ? formatMoney(award.amount, award.currency_code) : '—' }}</p>
+                    <div class="rounded-box bg-warning/10 p-3">
+                      <p class="text-xs text-base-content/55">{{ award.is_winner ? 'Standstill period' : 'Challenge window' }}</p>
+                      <p class="font-mono font-semibold tabular-nums" :class="countdownSeconds(award) > 0 ? 'text-warning-content' : 'text-base-content/45'">{{ countdownSeconds(award) > 0 ? countdownLabel(award) : 'Closed' }}</p>
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-2">
+                      <a v-if="award.letter?.url" :href="award.letter.url" target="_blank" rel="noopener" class="btn btn-outline btn-xs"><Icon name="lucide:download" class="h-3.5 w-3.5" />Download</a>
+                      <NuxtLink v-if="canChallengeAward(award)" to="/mysupplierawards" class="btn btn-warning btn-xs"><Icon name="lucide:scale" class="h-3.5 w-3.5" />Challenge</NuxtLink>
+                      <span v-else-if="award.challenge" class="badge badge-warning badge-soft badge-sm">Challenge lodged</span>
                     </div>
                   </div>
                 </div>
@@ -371,6 +385,8 @@ const { listAwards } = useSupplierAwards()
 const bidBondApi = useBidBondManagement()
 const mobileActivityDialog = ref(null)
 const activeMobileTab = ref('')
+const clock = ref(Date.now())
+let countdownTimer
 
 const workspaceTabs = computed(() => [
   { key: 'registrations', label: 'Registrations', mobileLabel: 'My categories', to: '/supplierregistrations', icon: 'lucide:clipboard-list', permission: 'can.access.myregistrations', activeClasses: 'tab-active border-primary bg-primary text-primary-content shadow-sm', cardClasses: 'border-primary/35 bg-primary/5 hover:border-primary/60', iconClasses: 'bg-primary/15 text-primary', panelTitle: 'Supplier registrations', mobilePanelTitle: 'My supplier categories', description: 'Review registration and certificate status.' },
@@ -440,7 +456,8 @@ async function loadTab(key, force = false) {
       state.count = state.items.length
     } else if (key === 'awards') {
       const response = await listAwards(1)
-      state.items = response?.data?.data ?? []
+      const loadedAt = Date.now()
+      state.items = (response?.data?.data ?? []).map(award => ({ ...award, _loadedAt: loadedAt }))
       state.count = response?.data?.total ?? state.items.length
     } else if (key === 'bonds') {
       const result = await bidBondApi.list(1)
@@ -460,7 +477,16 @@ const pretty = value => String(value || '—').replaceAll('_', ' ').toLowerCase(
 const formatDate = value => value ? new Intl.DateTimeFormat('en-ZW', { dateStyle: 'medium' }).format(new Date(value)) : '—'
 const formatDateTime = value => value ? new Intl.DateTimeFormat('en-ZW', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
 const formatAmount = value => Number(value || 0).toLocaleString('en-ZW', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const formatMoney = (value, currency) => `${currency || 'USD'} ${formatAmount(value)}`
+const countdownSeconds = award => Math.max(0, Number(award.standstill_remaining_seconds || 0) - Math.floor((clock.value - Number(award._loadedAt || clock.value)) / 1000))
+const countdownLabel = award => {
+  const seconds = countdownSeconds(award)
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainder = seconds % 60
+  return `${days}d ${hours}h ${minutes}m ${remainder}s`
+}
+const canChallengeAward = award => !award.is_winner && !award.challenge && award.status === 'PUBLISHED' && countdownSeconds(award) > 0
 const bidLink = bid => bid.status === 'DRAFT' && bid.can_edit
   ? (bid.response_type === 'EOI' ? `/expressions-of-interest/${bid.eoi_uuid}` : `/bids/${bid.tender_uuid}`)
   : (bid.response_type === 'EOI' ? `/expressions-of-interest/${bid.eoi_uuid}` : `/supplierbidopening/${bid.tender_uuid}`)
@@ -468,8 +494,11 @@ const maturityClass = status => status === 'MATURED' ? 'badge-error badge-soft' 
 
 onMounted(() => {
   activeTab.value = workspaceTabs.value[0]?.key ?? ''
+  countdownTimer = window.setInterval(() => { clock.value = Date.now() }, 1000)
   if (props.showRegistrations) registrationStore.fetchRegistrations()
   if (props.showRegistrations && props.showAutorenewals) autorenewalStore.fetch()
   mobileActivityTabs.value.forEach(tab => loadTab(tab.key))
 })
+
+onUnmounted(() => window.clearInterval(countdownTimer))
 </script>
