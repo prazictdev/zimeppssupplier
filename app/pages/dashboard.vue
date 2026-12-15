@@ -29,30 +29,31 @@
       </div>
     </div>
 
+    <div class="flex justify-end">
+      <NuxtLink to="/feedback" class="btn btn-primary btn-sm">
+        <Icon name="lucide:message-square-more" class="h-4 w-4" />
+        Give us feed back
+      </NuxtLink>
+    </div>
+
     <div
-      v-for="session in pendingFeedbackSessions"
-      :key="session.uuid"
+      v-if="shouldShowSubmissionKeyWarning"
       role="alert"
-      class="alert alert-vertical items-stretch gap-4 border-l-4 border-primary bg-base-100 p-4 text-base-content shadow-sm sm:alert-horizontal sm:items-center sm:p-5"
+      class="alert alert-warning alert-soft alert-vertical items-stretch gap-4 sm:alert-horizontal sm:items-center"
     >
-      <div class="flex min-w-0 items-start gap-3 sm:contents">
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-box bg-primary/10 text-primary">
-          <Icon name="lucide:message-square-more" class="h-5 w-5" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-            <h3 class="text-base font-bold leading-6">{{ session.title }}</h3>
-            <span v-if="session.closes_at" class="text-xs text-base-content/55">Complete by {{ formatFeedbackDate(session.closes_at) }}</span>
-          </div>
-          <p class="mt-1 max-w-4xl text-sm leading-6 text-base-content/65">
-            {{ session.description || 'Tell us about your experience so we can improve the supplier portal.' }}
-          </p>
-        </div>
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-warning text-warning-content">
+        <Icon name="lucide:key-round" class="h-6 w-6" aria-hidden="true" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-bold">A submission key is required to respond to tenders</h2>
+        <p class="mt-1 max-w-4xl text-sm leading-6 opacity-80">
+          Your account does not have a bid submission key assigned to it. This key securely identifies the authorised bidder and is required to sign, seal, and submit a tender response. An annual submission-key licence must be purchased, paid for, and assigned to your account before you can submit a response.
+          <span v-if="!canManageSubmissionKeys"> Ask your organisation administrator to purchase and assign the licence to you.</span>
+        </p>
       </div>
-      <button type="button" class="btn btn-primary btn-sm w-full shrink-0 sm:w-auto" @click="openFeedback(session.uuid)">
-        {{ feedbackSubmission(session) ? 'Continue feedback' : 'Give feedback' }}
-        <Icon name="lucide:arrow-right" class="h-4 w-4" />
-      </button>
+      <NuxtLink v-if="canManageSubmissionKeys" to="/submission-keys" class="btn btn-warning btn-sm shrink-0">
+        Purchase submission key
+      </NuxtLink>
     </div>
 
     <div v-if="pendingUpgradeInvoice && canViewRegistrations" role="alert" class="alert alert-error alert-soft sm:alert-horizontal">
@@ -136,35 +137,26 @@ const pendingUpgradeInvoice = computed(() => user.value?.data?.pending_upgrade_i
 const walletStore = useWalletStore()
 const wallets = computed(() => walletStore.wallets)
 const { getWalletBalances } = useWallet()
-const feedbackApi = useFeedbackHelper()
 const registrationStore = useRegistrationStore()
 const toast = useToast()
-const feedbackSessions = ref([])
 const registrationPaymentSuccessful = ref(route.query.registration_payment === 'success')
 const canViewRegistrations = computed(() => can('can.access.myregistrations'))
 const canViewAutorenewals = computed(() => can('can.access.supplierautorenewals'))
+const canManageSubmissionKeys = computed(() => can('can.manage.biddersubmissionkeys'))
+const shouldShowSubmissionKeyWarning = computed(() => (
+  Boolean(company.value)
+  && user.value?.data?.is_bidder === true
+  && user.value?.data?.has_assigned_submission_key === false
+))
 const canViewFinances = computed(() => canAny([
   'can.acccess.supplierinvoices', 'can.access.supplierstatement',
   'can.access.supplierbankpayments', 'can.access.onlinepayments',
 ]))
-const feedbackSubmission = session => session.submissions?.[0] ?? null
-const pendingFeedbackSessions = computed(() => feedbackSessions.value.filter(session => feedbackSubmission(session)?.status !== 'SUBMITTED'))
-const formatFeedbackDate = value => new Intl.DateTimeFormat('en-ZW', { dateStyle: 'medium' }).format(new Date(value))
 const reconciliationCountdown = ref(10)
 const reconciliationAttempted = ref(false)
 const reconciliationPending = computed(() => registrationStore.reconciliationPending)
 const affectedRegistrationCount = computed(() => registrationStore.paymentReconciliation.affected_registration_count ?? 0)
 let reconciliationTimer = null
-
-const loadFeedbackSessions = async () => {
-  try {
-    feedbackSessions.value = (await feedbackApi.available()).data ?? []
-  } catch {
-    feedbackSessions.value = []
-  }
-}
-
-const openFeedback = uuid => navigateTo(`/feedback/${uuid}`)
 
 const dismissRegistrationPaymentSuccess = async () => {
   registrationPaymentSuccessful.value = false
@@ -224,7 +216,6 @@ const loadPaymentReconciliation = async () => {
 }
 
 onMounted(() => {
-  loadFeedbackSessions()
   if (canViewFinances.value) getWalletBalances()
   if (canViewRegistrations.value) loadPaymentReconciliation()
 })
