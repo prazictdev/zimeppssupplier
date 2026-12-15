@@ -39,9 +39,9 @@
     <div
       v-if="shouldShowSubmissionKeyWarning"
       role="alert"
-      class="alert alert-warning alert-soft alert-vertical items-stretch gap-4 sm:alert-horizontal sm:items-center"
+      class="alert alert-warning alert-vertical items-stretch gap-4 border border-warning-content/20 text-warning-content shadow-sm sm:alert-horizontal sm:items-center"
     >
-      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-warning text-warning-content">
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-warning-content/15 text-warning-content">
         <Icon name="lucide:key-round" class="h-6 w-6" aria-hidden="true" />
       </span>
       <div class="min-w-0 flex-1">
@@ -51,9 +51,19 @@
           <span v-if="!canManageSubmissionKeys"> Ask your organisation administrator to purchase and assign the licence to you.</span>
         </p>
       </div>
-      <NuxtLink v-if="canManageSubmissionKeys" to="/submission-keys" class="btn btn-warning btn-sm shrink-0">
-        Purchase submission key
-      </NuxtLink>
+      <div class="flex w-full items-center gap-2 sm:w-auto">
+        <NuxtLink v-if="canManageSubmissionKeys" to="/submission-keys" class="btn btn-neutral btn-sm flex-1 sm:flex-none">
+          Purchase submission key
+        </NuxtLink>
+        <button
+          type="button"
+          class="btn btn-ghost btn-circle btn-sm shrink-0"
+          aria-label="Dismiss submission key warning"
+          @click="submissionKeyWarningDismissed = true"
+        >
+          <Icon name="lucide:x" class="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
 
     <div v-if="pendingUpgradeInvoice && canViewRegistrations" role="alert" class="alert alert-error alert-soft sm:alert-horizontal">
@@ -140,6 +150,7 @@ const { getWalletBalances } = useWallet()
 const registrationStore = useRegistrationStore()
 const toast = useToast()
 const registrationPaymentSuccessful = ref(route.query.registration_payment === 'success')
+const submissionKeyWarningDismissed = ref(false)
 const canViewRegistrations = computed(() => can('can.access.myregistrations'))
 const canViewAutorenewals = computed(() => can('can.access.supplierautorenewals'))
 const canManageSubmissionKeys = computed(() => can('can.manage.biddersubmissionkeys'))
@@ -147,6 +158,7 @@ const shouldShowSubmissionKeyWarning = computed(() => (
   Boolean(company.value)
   && user.value?.data?.is_bidder === true
   && user.value?.data?.has_assigned_submission_key === false
+  && !submissionKeyWarningDismissed.value
 ))
 const canViewFinances = computed(() => canAny([
   'can.acccess.supplierinvoices', 'can.access.supplierstatement',
