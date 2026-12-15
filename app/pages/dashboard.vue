@@ -29,13 +29,6 @@
       </div>
     </div>
 
-    <div class="flex justify-end">
-      <NuxtLink to="/feedback" class="btn btn-primary btn-sm">
-        <Icon name="lucide:message-square-more" class="h-4 w-4" />
-        Give us feed back
-      </NuxtLink>
-    </div>
-
     <div
       v-if="shouldShowSubmissionKeyWarning"
       role="alert"
