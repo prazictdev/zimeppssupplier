@@ -24,7 +24,10 @@
               @change="selectGroup(group, $event.target.checked)"
             />
             <span>
-              <span class="block font-semibold">{{ group.name }}</span>
+              <span class="flex flex-wrap items-center gap-2 font-semibold">
+                {{ group.name }}
+                <span v-if="autoSelected.includes(group.uuid)" class="badge badge-success badge-sm">Automatically selected</span>
+              </span>
               <span v-if="group.description" class="mt-1 block text-sm text-base-content/70">{{ group.description }}</span>
             </span>
           </label>
@@ -74,6 +77,7 @@ const loadError = ref('');
 const saving = ref(false);
 const errors = ref([]);
 const evidence = reactive({});
+const autoSelected = ref([]);
 const canSubmit = computed(() => !loading.value && !loadError.value && (declared.value || none.value || selected.value.length > 0));
 
 async function load() {
@@ -83,7 +87,16 @@ async function load() {
     const { data } = await client(endpoint);
     groups.value = data.groups;
     declared.value = data.declared;
-    if (!groups.value.length) none.value = true;
+    if (!declared.value) {
+      autoSelected.value = groups.value
+        .filter(group => (
+          group.eligibility?.eligible === true
+          && group.requirements.some(requirement => requirement.type === 'ownership')
+        ))
+        .map(group => group.uuid);
+      selected.value = [...autoSelected.value];
+      none.value = !groups.value.length;
+    }
   } catch (error) {
     loadError.value = error?.data?.message || 'Could not load affirmative groups.';
   } finally {
@@ -103,6 +116,7 @@ function selectGroup(group, checked) {
     selected.value = [...selected.value, group.uuid];
   } else {
     selected.value = selected.value.filter(id => id !== group.uuid);
+    autoSelected.value = autoSelected.value.filter(id => id !== group.uuid);
     delete evidence[group.uuid];
   }
 }
@@ -112,6 +126,7 @@ function selectNone(checked) {
   errors.value = [];
   if (checked) {
     selected.value = [];
+    autoSelected.value = [];
     for (const uuid of Object.keys(evidence)) delete evidence[uuid];
   }
 }
