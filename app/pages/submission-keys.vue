@@ -322,7 +322,7 @@
             <Icon name="lucide:key-round" class="mt-1" />
             <div class="min-w-0 flex-1">
               <p class="font-semibold">Save this recovery code now</p>
-              <p class="text-xs">This is the only time the recovery code will be displayed.</p>
+              <p class="text-xs">The recovery code has also been emailed to your account address. Keep both copies private.</p>
               <code class="mt-2 block break-all rounded bg-base-100 p-2 text-xs">{{ browserRecoveryCode }}</code>
               <button class="btn btn-warning btn-sm mt-3" @click="downloadBrowserRecoveryCode">
                 <Icon name="lucide:download" /> Download recovery code
@@ -760,7 +760,7 @@ const createVaultAndSetBrowserKey = async () => {
   browserSetupError.value = '';
   try {
     const created = await bidCrypto.createVault(browserPassphrase.value);
-    const saved = await bidApi.saveVault(created.record);
+    const saved = await bidApi.saveVault({ ...created.record, recovery_code: created.recoveryCode });
     if (!saved.ok) throw new Error(saved.error);
     browserVaultRecord.value = saved.data;
     browserRecoveryCode.value = created.recoveryCode;

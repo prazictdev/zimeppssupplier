@@ -1224,7 +1224,7 @@ async function setupVault() {
   saveError.value = '';
   try {
     const created = await cryptoTools.createVault(vaultPassphrase.value);
-    const result = await api.saveVault(created.record);
+    const result = await api.saveVault({ ...created.record, recovery_code: created.recoveryCode });
     if (!result.ok) throw new Error(result.error);
     vaultRecord.value = result.data;
     masterKey.value = created.masterKey;
