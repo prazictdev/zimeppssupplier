@@ -181,6 +181,32 @@ const uploadErrors = reactive({});
 const selectedGroupId = ref(null);
 const requirementGroups = ref([]);
 const documentPreview = reactive({ url: '', name: '' });
+const selectedGroupStorageKey = computed(() => (
+  props.companyId && props.customertypeId
+    ? `zepps:setup-document-group:${props.companyId}:${props.customertypeId}`
+    : null
+));
+
+const restoreSelectedGroup = () => {
+  if (!import.meta.client || !selectedGroupStorageKey.value) return undefined;
+
+  try {
+    const savedSelection = JSON.parse(localStorage.getItem(selectedGroupStorageKey.value) ?? 'null');
+    return savedSelection?.groupId;
+  } catch {
+    return undefined;
+  }
+};
+
+watch(selectedGroupId, (groupId) => {
+  if (!import.meta.client || !selectedGroupStorageKey.value) return;
+
+  try {
+    localStorage.setItem(selectedGroupStorageKey.value, JSON.stringify({ groupId }));
+  } catch {
+    // Browser storage may be unavailable or disabled.
+  }
+});
 
 const uploadedMap = computed(() =>
   Object.fromEntries(uploadedDocs.value.map((d) => [d.document_id, d]))
@@ -257,8 +283,18 @@ const load = async () => {
     document_count: documentCounts[group.id] ?? 0,
   }));
 
-  // Auto-select the first group if groups exist and nothing is selected yet
-  if (selectedGroupId.value === null) {
+  const savedGroupId = restoreSelectedGroup();
+  const savedGroup = savedGroupId === null
+    ? null
+    : requirementGroups.value.find((group) => (
+      group.document_count > 0 && String(group.id) === String(savedGroupId)
+    ));
+
+  if (savedGroupId === null) {
+    selectedGroupId.value = null;
+  } else if (savedGroup) {
+    selectedGroupId.value = savedGroup.id;
+  } else if (!requirementGroups.value.some((group) => group.id === selectedGroupId.value && group.document_count > 0)) {
     selectedGroupId.value = requirementGroups.value.find((group) => group.document_count > 0)?.id ?? null;
   }
   docsLoading.value = false;
