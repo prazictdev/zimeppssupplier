@@ -12,8 +12,8 @@ export const supplierRegistrationPaymentOptions = [
   },
   {
     id: 'bank',
-    name: 'Bank Payment',
-    description: 'Submit a foreign or local bank transaction',
+    name: 'Upload Bank POP',
+    description: 'Already paid? Attach proof of a foreign or local bank transaction',
     icon: 'lucide:landmark',
     cardClass: 'border-warning/45 bg-warning/10 hover:border-warning/70',
     selectedClass: 'border-warning bg-warning/20 ring-2 ring-warning/20 shadow-sm',

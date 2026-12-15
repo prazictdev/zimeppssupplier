@@ -79,6 +79,7 @@
 
           <ApplicationStepInvoice
             v-else-if="step === 3"
+            ref="stepInvoiceRef"
             :application="application"
           />
 
@@ -251,10 +252,12 @@ const application = reactive({
 })
 
 const generatingInvoice = ref(false)
+const stepInvoiceRef = ref(null)
 
 const canProceed = computed(() => {
   if (step.value === 1) return application.suppliercategories.length > 0
   if (step.value === 2) return !!application.currency_id && application.invoiceConfirmed
+  if (step.value === 3) return stepInvoiceRef.value?.canProceed ?? true
   return true
 })
 

@@ -145,6 +145,89 @@
           </div>
         </div>
 
+        <div class="rounded-xl border-2 border-primary/25 bg-primary/5 p-5">
+          <label class="flex cursor-pointer items-start gap-3">
+            <input v-model="monitorBankPayment" type="checkbox" class="checkbox checkbox-primary mt-0.5" :disabled="intentBusy || !!activeIntent" />
+            <span>
+              <span class="block font-bold text-base-content">I intend to pay by bank and want automatic payment matching</span>
+              <span class="mt-1 block text-sm leading-5 text-base-content/65">
+                Tell us when and how you plan to pay. Monitoring starts 12 hours after that time, using
+                <strong>{{ invoice?.paymentreference }}</strong>. Do not select this for online payments.
+              </span>
+            </span>
+          </label>
+
+          <div v-if="monitorBankPayment" class="mt-5 border-t border-primary/15 pt-5">
+            <div v-if="intentLoading" class="flex items-center gap-2 text-sm text-base-content/60">
+              <span class="loading loading-spinner loading-sm text-primary" /> Loading your monitoring plan…
+            </div>
+
+            <template v-else>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="form-control sm:col-span-2">
+                  <label class="label pb-1"><span class="label-text font-medium">When do you intend to make the payment?</span></label>
+                  <input v-model="intentForm.intendedPaymentAt" type="datetime-local" :min="minimumPaymentTime" class="input input-bordered w-full" />
+                  <p class="mt-1 text-xs text-base-content/50">Time is shown in Africa/Harare.</p>
+                </div>
+
+                <div class="form-control">
+                  <label class="label pb-1"><span class="label-text font-medium">Payment origin</span></label>
+                  <select v-model="intentForm.paymentScope" class="select select-bordered w-full" @change="intentForm.paymentMethod = ''">
+                    <option value="" disabled>Select origin</option>
+                    <option value="LOCAL">Local bank</option>
+                    <option value="INTERNATIONAL">International bank</option>
+                  </select>
+                </div>
+
+                <div class="form-control">
+                  <label class="label pb-1"><span class="label-text font-medium">Payment method</span></label>
+                  <select v-model="intentForm.paymentMethod" class="select select-bordered w-full" :disabled="!intentForm.paymentScope">
+                    <option value="" disabled>Select method</option>
+                    <option v-for="method in availableIntentMethods" :key="method.value" :value="method.value">{{ method.label }}</option>
+                  </select>
+                </div>
+
+                <div class="form-control sm:col-span-2">
+                  <label class="label pb-1"><span class="label-text font-medium">Source bank</span></label>
+                  <select v-if="intentForm.paymentScope === 'LOCAL'" v-model="intentForm.sourceBank" class="select select-bordered w-full">
+                    <option value="" disabled>Select bank</option>
+                    <option v-for="bank in zimBanks" :key="bank" :value="bank">{{ bank }}</option>
+                  </select>
+                  <input v-else v-model.trim="intentForm.sourceBank" class="input input-bordered w-full" placeholder="Name of the sending bank" />
+                </div>
+              </div>
+
+              <div role="alert" class="alert alert-warning mt-4 text-sm">
+                <Icon name="lucide:clock-3" class="h-5 w-5" />
+                <span v-if="intentForm.paymentScope === 'INTERNATIONAL'">International payments are checked every 2 hours for 7 days after monitoring starts, because they can take longer to reflect.</span>
+                <span v-else>Local payments are checked every 15 minutes for 48 hours after monitoring starts.</span>
+              </div>
+
+              <div v-if="activeIntent && !intentDirty" class="alert alert-success mt-4 text-sm">
+                <Icon name="lucide:circle-check" class="h-5 w-5" />
+                <span>
+                  Monitoring is scheduled to start on <strong>{{ formatIntentDate(activeIntent.matching_starts_at) }}</strong>.
+                  You may continue and make the bank payment using the invoice reference above.
+                </span>
+              </div>
+              <div v-if="intentError" class="alert alert-error mt-4 text-sm">
+                <Icon name="lucide:circle-alert" class="h-5 w-5" />
+                <span>{{ intentError }}</span>
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-3">
+                <button type="button" class="btn btn-primary" :disabled="!intentFormComplete || intentSaving || !intentDirty" @click="scheduleMonitoring">
+                  <span v-if="intentSaving" class="loading loading-spinner loading-xs" />
+                  {{ activeIntent ? 'Update monitoring plan' : 'Start monitoring' }}
+                </button>
+                <button v-if="activeIntent?.status === 'MONITORING'" type="button" class="btn btn-ghost text-error" :disabled="intentSaving" @click="cancelMonitoring">
+                  Cancel monitoring
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -158,6 +241,7 @@ const props = defineProps({
 const { user } = useSanctumAuth()
 const company = computed(() => user.value?.data?.company ?? null)
 const currentYear = new Date().getFullYear()
+const { getBankPaymentIntent, saveBankPaymentIntent, cancelBankPaymentIntent } = usePayment()
 
 const invoice = computed(() => props.application.invoice ?? null)
 const currencyCode = computed(() => invoice.value?.currency?.code ?? props.application.currency?.code ?? '—')
@@ -167,6 +251,105 @@ const invoiceDate = computed(() => {
   if (!d) return new Date().toLocaleDateString('en-ZW', { day: '2-digit', month: 'long', year: 'numeric' })
   return new Date(d).toLocaleDateString('en-ZW', { day: '2-digit', month: 'long', year: 'numeric' })
 })
+
+const monitorBankPayment = ref(false)
+const intentLoading = ref(false)
+const intentSaving = ref(false)
+const intentError = ref('')
+const activeIntent = ref(null)
+const lastSavedFingerprint = ref('')
+const intentForm = reactive({
+  intendedPaymentAt: '',
+  paymentScope: '',
+  paymentMethod: '',
+  sourceBank: '',
+})
+const zimBanks = ['AFC Commercial Bank', 'BancABC', 'CBZ Bank', 'CABS', 'Ecobank', 'FBC Bank', 'First Capital Bank', 'Nedbank', 'NMB Bank', 'POSB', 'Stanbic Bank', 'Steward Bank', 'ZB Bank']
+const availableIntentMethods = computed(() => intentForm.paymentScope === 'LOCAL'
+  ? [{ value: 'RTGS', label: 'RTGS' }, { value: 'ZIPIT', label: 'ZIPIT' }]
+  : [{ value: 'INTERNATIONAL_TRANSFER', label: 'International transfer' }, { value: 'FOREIGN_DEPOSIT', label: 'Foreign bank deposit' }])
+const minimumPaymentTime = computed(() => toDatetimeLocal(new Date(Date.now() + 5 * 60 * 1000)))
+const intentFingerprint = computed(() => JSON.stringify(intentForm))
+const intentDirty = computed(() => intentFingerprint.value !== lastSavedFingerprint.value)
+const intentFormComplete = computed(() => Boolean(
+  intentForm.intendedPaymentAt && intentForm.paymentScope && intentForm.paymentMethod && intentForm.sourceBank,
+))
+const intentBusy = computed(() => intentLoading.value || intentSaving.value)
+const canProceed = computed(() => !monitorBankPayment.value || Boolean(activeIntent.value && !intentDirty.value))
+
+function toDatetimeLocal(value) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = number => String(number).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function populateIntent(intent) {
+  intentForm.intendedPaymentAt = toDatetimeLocal(intent.intended_payment_at)
+  intentForm.paymentScope = intent.payment_scope
+  intentForm.paymentMethod = intent.payment_method
+  intentForm.sourceBank = intent.source_bank
+  lastSavedFingerprint.value = JSON.stringify(intentForm)
+}
+
+async function loadIntent() {
+  if (!invoice.value?.id) return
+  intentLoading.value = true
+  intentError.value = ''
+  const result = await getBankPaymentIntent(invoice.value.id)
+  intentLoading.value = false
+  if (!result.status) {
+    intentError.value = result.message
+    return
+  }
+  if (result.data && !['CANCELLED', 'REVIEW_REQUIRED'].includes(result.data.status)) {
+    activeIntent.value = result.data
+    monitorBankPayment.value = true
+    populateIntent(result.data)
+  }
+}
+
+async function scheduleMonitoring() {
+  if (!intentFormComplete.value || !invoice.value?.id) return
+  intentSaving.value = true
+  intentError.value = ''
+  const result = await saveBankPaymentIntent(invoice.value.id, {
+    intended_payment_at: new Date(`${intentForm.intendedPaymentAt}:00+02:00`).toISOString(),
+    payment_scope: intentForm.paymentScope,
+    payment_method: intentForm.paymentMethod,
+    source_bank: intentForm.sourceBank,
+  })
+  intentSaving.value = false
+  if (!result.status) {
+    intentError.value = result.message
+    return
+  }
+  activeIntent.value = result.data
+  populateIntent(result.data)
+}
+
+async function cancelMonitoring() {
+  if (!invoice.value?.id) return
+  intentSaving.value = true
+  intentError.value = ''
+  const result = await cancelBankPaymentIntent(invoice.value.id)
+  intentSaving.value = false
+  if (!result.status) {
+    intentError.value = result.message
+    return
+  }
+  activeIntent.value = null
+  monitorBankPayment.value = false
+  Object.assign(intentForm, { intendedPaymentAt: '', paymentScope: '', paymentMethod: '', sourceBank: '' })
+  lastSavedFingerprint.value = ''
+}
+
+function formatIntentDate(value) {
+  return new Intl.DateTimeFormat('en-ZW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Harare' }).format(new Date(value))
+}
+
+watch(() => invoice.value?.id, loadIntent, { immediate: true })
+defineExpose({ canProceed })
 
 function formatNum(val) {
   return new Intl.NumberFormat('en-ZW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val ?? 0)
