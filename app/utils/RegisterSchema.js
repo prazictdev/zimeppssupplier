@@ -6,7 +6,7 @@ export const RegisterSchema = yup.object().shape({
   lastname: yup.string().required('Last name is required').max(255),
   email: yup.string().email('Enter a valid email address').required('Email is required').max(255),
   phone: yup.string().nullable().max(50),
-  gender: yup.string().required('Gender is required').oneOf(['male', 'female', 'other'], 'Select a valid gender'),
+  gender: yup.string().required('Gender is required').oneOf(['male', 'female'], 'Select a valid gender'),
   password: yup
     .string()
     .required('Password is required')
