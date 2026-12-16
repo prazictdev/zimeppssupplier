@@ -207,7 +207,7 @@
         <div class="mt-5 space-y-4 rounded-box border border-base-300 bg-base-200/40 p-4">
           <label class="fieldset">
             <span class="fieldset-legend">Registration session</span>
-            <select v-model="selectedSessionId" class="select w-full" :class="sessionError ? 'select-error' : ''">
+            <select v-model="selectedSessionId" class="select w-full" :class="sessionError ? 'select-error' : ''" @change="confirmFutureSessionSelection">
               <option :value="null" disabled>Select registration year</option>
               <option v-for="session in availableSessionsForPendingCategory" :key="session.id" :value="session.id">
                 {{ session.year }} · closes {{ formatSessionDate(session.closes_at) }}
@@ -215,10 +215,6 @@
             </select>
             <span v-if="sessionError" class="mt-1 text-xs text-error">{{ sessionError }}</span>
           </label>
-          <div v-if="selectedSession?.year > currentYear" role="alert" class="alert alert-warning alert-soft text-sm">
-            <Icon name="lucide:calendar-clock" class="size-4" />
-            <span>Certificates for the {{ selectedSession.year }} session will be available for download starting 1 January {{ selectedSession.year }}.</span>
-          </div>
           <label v-if="supplierTypes.length" class="fieldset">
             <span class="fieldset-legend">Supplier type</span>
             <select v-model="selectedSupplierTypeId" class="select w-full" :class="typeError ? 'select-error' : ''">
@@ -244,6 +240,27 @@
       </div>
       <form method="dialog" class="modal-backdrop">
         <button type="button" @click="closeTypeModal">close</button>
+      </form>
+    </dialog>
+
+    <dialog ref="futureSessionDialogRef" class="modal" @cancel.prevent="cancelFutureSession">
+      <div class="modal-box max-w-sm p-6">
+        <div class="flex size-10 items-center justify-center rounded-full bg-warning/15 text-warning">
+          <Icon name="lucide:calendar-clock" class="size-5" />
+        </div>
+        <h3 class="mt-4 text-lg font-bold text-base-content">Future registration session</h3>
+        <p class="mt-2 text-sm leading-6 text-base-content/65">
+          The certificate for the {{ pendingFutureSession?.year }} session will be available for download from
+          <strong class="text-base-content">1 January {{ pendingFutureSession?.year }}</strong>.
+          Do you want to continue?
+        </p>
+        <div class="modal-action mt-5">
+          <button type="button" class="btn btn-ghost btn-sm" @click="cancelFutureSession">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" @click="acceptFutureSession">OK</button>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button type="button" @click="cancelFutureSession">cancel</button>
       </form>
     </dialog>
 
@@ -281,6 +298,7 @@ const error = ref(false)
 const modalRef = ref(null)
 const addMoreModalRef = ref(null)
 const typeModalRef = ref(null)
+const futureSessionDialogRef = ref(null)
 const search = ref('')
 const saving = ref(null)
 const deleting = ref(null)
@@ -289,6 +307,7 @@ const supplierTypes = ref([])
 const registrationSessions = ref([])
 const selectedSupplierTypeId = ref(null)
 const selectedSessionId = ref(null)
+const pendingFutureSession = ref(null)
 const typeError = ref('')
 const sessionError = ref('')
 const currentYear = new Date().getFullYear()
@@ -350,6 +369,7 @@ function closeModal() {
 }
 
 function closeTypeModal() {
+  futureSessionDialogRef.value?.close()
   typeModalRef.value?.close()
   pendingCategory.value = null
   supplierTypes.value = []
@@ -357,6 +377,29 @@ function closeTypeModal() {
   selectedSessionId.value = null
   typeError.value = ''
   sessionError.value = ''
+  pendingFutureSession.value = null
+}
+
+function confirmFutureSessionSelection() {
+  sessionError.value = ''
+  if (!selectedSession.value || selectedSession.value.year <= currentYear) {
+    pendingFutureSession.value = null
+    return
+  }
+
+  pendingFutureSession.value = selectedSession.value
+  futureSessionDialogRef.value?.showModal()
+}
+
+function cancelFutureSession() {
+  selectedSessionId.value = null
+  pendingFutureSession.value = null
+  futureSessionDialogRef.value?.close()
+}
+
+function acceptFutureSession() {
+  pendingFutureSession.value = null
+  futureSessionDialogRef.value?.close()
 }
 
 function continueSelecting() {
@@ -402,6 +445,10 @@ async function pick(cat) {
     sessionError.value = ''
     await nextTick()
     typeModalRef.value?.showModal()
+    if (selectedSession.value?.year > currentYear) {
+      await nextTick()
+      confirmFutureSessionSelection()
+    }
   } catch (error) {
     toast.error({
       title: 'Registration options could not be loaded',
