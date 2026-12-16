@@ -105,9 +105,10 @@
           <div class="divider my-0" />
 
           <!-- Line items -->
-          <div>
+          <div class="min-w-0">
             <p class="text-xs font-medium text-base-content/50 uppercase tracking-wide mb-3">Upgrade Fee — Registered Categories</p>
-            <table class="table table-sm w-full">
+            <div class="overflow-x-auto">
+            <table class="table table-sm min-w-[36rem] w-full">
               <thead>
                 <tr class="text-xs text-base-content/40 uppercase">
                   <th>#</th>
@@ -136,6 +137,7 @@
                 </tr>
               </tfoot>
             </table>
+            </div>
           </div>
 
           <!-- Bank accounts -->

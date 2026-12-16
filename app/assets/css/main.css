@@ -43,8 +43,14 @@
   html { background: var(--color-base-200); }
   body {
     min-width: 320px;
+    max-width: 100%;
+    overflow-x: hidden;
     font-family: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
     text-rendering: optimizeLegibility;
+  }
+  img, video, canvas {
+    max-width: 100%;
+    height: auto;
   }
   :focus-visible {
     outline: 3px solid color-mix(in oklab, var(--color-primary) 36%, transparent);
@@ -54,7 +60,16 @@
 
 @layer components {
   .app-shell {
-    @apply mx-auto w-full max-w-[1600px];
+    @apply mx-auto min-w-0 w-full max-w-[1600px];
+  }
+  .card,
+  .card-body {
+    min-width: 0;
+  }
+  .modal-box {
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
   }
   .document-surface {
     @apply border border-base-300 bg-base-100;

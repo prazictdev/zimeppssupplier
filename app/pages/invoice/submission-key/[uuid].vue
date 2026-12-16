@@ -68,9 +68,10 @@
           <div class="divider my-0" />
 
           <!-- Line item (single fee) -->
-          <div>
+          <div class="min-w-0">
             <p class="text-xs font-medium text-base-content/50 uppercase tracking-wide mb-3">Annual Submission Key Fee</p>
-            <table class="table table-sm w-full">
+            <div class="overflow-x-auto">
+            <table class="table table-sm min-w-[32rem] w-full">
               <thead>
                 <tr class="text-xs text-base-content/40 uppercase">
                   <th>#</th>
@@ -97,6 +98,7 @@
                 </tr>
               </tfoot>
             </table>
+            </div>
           </div>
 
           <!-- Bank accounts -->

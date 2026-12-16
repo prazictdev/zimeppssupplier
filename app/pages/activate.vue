@@ -28,14 +28,14 @@
 
         <div v-if="canResend" class="w-full space-y-2 mt-2">
           <p class="text-sm text-base-content/60">Request a new activation link:</p>
-          <div class="flex gap-2">
+          <div class="flex min-w-0 flex-col gap-2 sm:flex-row">
             <input
               v-model.trim="resendEmail"
               type="email"
-              class="input input-bordered flex-1"
+              class="input input-bordered min-w-0 w-full flex-1"
               placeholder="your@email.com"
             />
-            <button class="btn btn-primary" :disabled="resending" @click="handleResend">
+            <button class="btn btn-primary w-full sm:w-auto" :disabled="resending" @click="handleResend">
               <span v-if="resending">Sending…</span>
               <span v-else>Resend</span>
             </button>

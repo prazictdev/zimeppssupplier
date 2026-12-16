@@ -1,7 +1,7 @@
 <template>
-  <div class="h-screen flex flex-col overflow-hidden">
+  <div class="flex h-screen min-w-0 max-w-full flex-col overflow-hidden">
     <Navbar />
-    <div class="flex-1 overflow-hidden">
+    <div class="min-w-0 max-w-full flex-1 overflow-hidden">
       <slot />
     </div>
   </div>

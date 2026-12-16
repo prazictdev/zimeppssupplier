@@ -1,15 +1,16 @@
 <template>
   <div class="space-y-6">
     <section v-if="showWallets" aria-label="Available balances">
-      <div class="mb-3 flex justify-end">
-        <NuxtLink to="/supplierstatement" class="btn btn-ghost btn-sm">View statement</NuxtLink>
-      </div>
       <!-- Loading skeleton -->
-      <div v-if="walletStore.pending" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div v-if="walletStore.pending" class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div v-for="n in 4" :key="n" class="skeleton h-28" />
       </div>
 
       <Wallets v-else :wallets="wallets" />
+
+      <div class="mt-3 flex justify-end">
+        <NuxtLink to="/supplierstatement" class="btn btn-ghost btn-sm w-full sm:w-auto">View statement</NuxtLink>
+      </div>
     </section>
 
     <section v-if="workspaceTabs.length" aria-label="Procurement workspace" class="space-y-4">

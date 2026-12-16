@@ -28,8 +28,8 @@
         <div class="card-body gap-4">
 
           <!-- Card header -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
+          <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex min-w-0 items-center gap-2">
               <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
                 <Icon name="lucide:tag" class="h-4 w-4 text-primary" />
               </div>
@@ -40,7 +40,7 @@
                 </p>
               </div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm gap-1.5" @click="openModal">
+            <button type="button" class="btn btn-primary btn-sm w-full gap-1.5 sm:w-auto" @click="openModal">
               <Icon name="lucide:plus" class="h-4 w-4" />
               Select Category
             </button>
@@ -106,8 +106,8 @@
       <div class="modal-box w-full max-w-2xl overflow-hidden p-0">
         <div class="flex items-start justify-between gap-4 border-b border-base-300 px-5 py-5 sm:px-6">
           <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-xl font-bold">Choose supplier categories</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="min-w-0 text-xl font-bold">Choose supplier categories</h3>
               <span v-if="selected.length" class="badge badge-primary badge-soft badge-sm">{{ selected.length }} selected</span>
             </div>
             <p class="mt-1 text-sm leading-5 text-base-content/60">Add every category that describes the goods or services your company supplies.</p>

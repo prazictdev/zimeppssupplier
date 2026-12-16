@@ -20,7 +20,8 @@
       </div>
 
       <!-- Saved read-only view -->
-      <div v-if="portfolioSaved && !editingPortfolio" class="p-6">
+      <div v-if="portfolioSaved && !editingPortfolio" class="min-w-0 p-4 sm:p-6">
+        <div class="overflow-x-auto">
         <table class="table table-sm w-full">
           <tbody>
             <tr>
@@ -42,6 +43,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
         <div class="flex justify-end gap-2 mt-4">
           <button type="button" class="btn btn-ghost btn-sm text-info gap-1" @click="startPortfolioForm">
             <Icon name="lucide:edit" class="w-4 h-4" />

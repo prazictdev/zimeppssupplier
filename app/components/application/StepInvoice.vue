@@ -66,9 +66,10 @@
         <div class="divider my-0" />
 
         <!-- Line items -->
-        <div>
+        <div class="min-w-0">
           <p class="text-xs font-medium text-base-content/50 uppercase tracking-wide mb-3">Line Items</p>
-          <table class="table table-sm w-full">
+          <div class="overflow-x-auto">
+          <table class="table table-sm min-w-[36rem] w-full">
             <thead>
               <tr class="text-xs text-base-content/40 uppercase">
                 <th>#</th>
@@ -97,6 +98,7 @@
               </tr>
             </tfoot>
           </table>
+          </div>
         </div>
 
         <!-- Payment bank accounts -->
@@ -106,7 +108,7 @@
             <div
               v-for="account in bankAccounts"
               :key="account.id"
-              class="rounded-lg border border-base-200 bg-base-50 px-4 py-3 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm"
+              class="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-base-200 bg-base-50 px-4 py-3 text-sm sm:grid-cols-3"
             >
               <div>
                 <p class="text-xs text-base-content/40 uppercase tracking-wide">Bank</p>

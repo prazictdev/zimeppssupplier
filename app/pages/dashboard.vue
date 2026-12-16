@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <div v-if="pendingUpgradeInvoice && canViewRegistrations" role="alert" class="alert alert-error alert-soft sm:alert-horizontal">
+    <div v-if="pendingUpgradeInvoice && canViewRegistrations" role="alert" class="alert alert-error alert-soft alert-vertical items-stretch sm:alert-horizontal sm:items-center">
       <Icon name="lucide:triangle-alert" class="h-5 w-5 shrink-0" />
       <div class="min-w-0 flex-1">
         <h3 class="font-bold">Upgrade payment is holding your registrations</h3>
@@ -67,13 +67,13 @@
           Pay invoice {{ pendingUpgradeInvoice.invoice_number }} for {{ pendingUpgradeInvoice.upgradesuppliergroup?.name }} to unlock existing and new registrations.
         </p>
       </div>
-      <NuxtLink :to="`/invoice/upgrade/${pendingUpgradeInvoice.uuid}`" class="btn btn-error btn-sm">Review invoice</NuxtLink>
+      <NuxtLink :to="`/invoice/upgrade/${pendingUpgradeInvoice.uuid}`" class="btn btn-error btn-sm w-full sm:w-auto">Review invoice</NuxtLink>
     </div>
 
     <div
       v-if="affectedRegistrationCount > 0 && canViewRegistrations"
       role="alert"
-      class="alert alert-warning alert-soft sm:alert-horizontal"
+      class="alert alert-warning alert-soft alert-vertical items-stretch sm:alert-horizontal sm:items-center"
     >
       <span class="grid h-11 w-11 shrink-0 place-items-center rounded-box bg-warning/20 text-warning-content">
         <Icon name="lucide:refresh-cw" class="h-5 w-5" :class="{ 'animate-spin': reconciliationPending }" />
@@ -96,7 +96,7 @@
       </div>
       <button
         type="button"
-        class="btn btn-warning btn-sm shrink-0"
+        class="btn btn-warning btn-sm w-full shrink-0 sm:w-auto"
         :disabled="reconciliationPending"
         @click="runPaymentReconciliation"
       >

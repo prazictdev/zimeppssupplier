@@ -28,14 +28,14 @@
         @toggle-sidebar="toggleSidebar"
         @toggle-collapse="toggleCollapse"
       />
-      <main class="app-shell flex-1 overflow-auto px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:py-7">
+      <main class="app-shell min-w-0 max-w-full flex-1 overflow-x-hidden overflow-y-auto px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:py-7">
         <PermissionDenied
           v-if="denial"
           :message="denial.message"
           @back="goBack"
           @clear="clearPermissionDenied"
         />
-        <div v-else class="w-full">
+        <div v-else class="min-w-0 max-w-full w-full">
           <slot />
         </div>
       </main>

@@ -1,8 +1,8 @@
 <template>
-  <div class="space-y-4">
+  <div class="min-w-0 max-w-full space-y-4 overflow-x-hidden">
 
     <!-- Header -->
-    <div class="bg-green-600 p-6 text-white shadow-lg rounded-sm">
+    <div class="rounded-lg bg-green-600 p-4 text-white shadow-lg sm:p-6">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex-1 min-w-0">
           <h1 class="text-2xl font-bold flex items-center gap-2">
@@ -13,7 +13,7 @@
             Supplier category registrations for current and future sessions.
           </p>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:flex-row">
           <NuxtLink to="/dashboard" class="btn btn-sm bg-white/15 text-white hover:bg-white/25 border-0 gap-1.5">
             <Icon name="lucide:arrow-left" class="h-4 w-4" />
             <span class="hidden sm:inline">Dashboard</span>
@@ -21,7 +21,7 @@
           </NuxtLink>
           <button
             v-if="!pendingUpgrade"
-            class="btn btn-sm bg-white text-green-700 hover:bg-green-50 border-0 font-semibold gap-1.5"
+            class="btn btn-sm min-w-0 bg-white text-green-700 hover:bg-green-50 border-0 font-semibold gap-1.5"
             @click="navigateTo('/suppliernewapplication')"
           >
             <Icon name="lucide:plus" class="h-4 w-4" />
@@ -65,25 +65,25 @@
     </div>
 
     <!-- Counter summary -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div class="grid min-w-0 grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
       <button
         v-for="counter in counters"
         :key="counter.key"
-        class="card border bg-base-100 shadow-sm p-3 text-left transition hover:shadow-md"
+        class="card min-w-0 border bg-base-100 p-3 text-left shadow-sm transition hover:shadow-md"
         :class="activeFilter === counter.key ? 'border-primary bg-primary/5' : 'border-base-200'"
         @click="activeFilter = counter.key"
       >
         <div class="flex items-center gap-2">
           <span class="inline-block h-2 w-2 rounded-full shrink-0" :class="counter.dot" />
-          <span class="text-xs text-base-content/50 uppercase">{{ counter.label }}</span>
+          <span class="min-w-0 truncate text-[0.6875rem] text-base-content/50 sm:text-xs">{{ counter.label }}</span>
         </div>
         <p class="text-2xl font-bold mt-1" :class="counter.text">{{ counter.count }}</p>
       </button>
     </div>
 
     <!-- Filter & search -->
-    <div class="card border border-base-200 bg-base-100 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3 border-b border-base-200">
+    <div class="card min-w-0 overflow-hidden border border-base-200 bg-base-100 shadow-sm">
+      <div class="flex min-w-0 flex-col gap-3 border-b border-base-200 px-3 py-3 sm:flex-row sm:items-center sm:px-5">
         <div class="flex flex-wrap gap-1.5 flex-1">
           <button
             v-for="tab in tabs"
@@ -98,14 +98,14 @@
             </span>
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="relative">
+        <div class="flex min-w-0 items-center gap-2">
+          <div class="relative min-w-0 flex-1">
             <Icon name="lucide:search" class="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-base-content/40" />
             <input
               v-model="search"
               type="text"
-              placeholder="Search category or certificate"
-              class="input input-sm input-bordered pl-9 w-full sm:w-64"
+              placeholder="Search registrations"
+              class="input input-sm input-bordered w-full min-w-0 pl-9 sm:w-64"
             />
           </div>
           <button class="btn btn-sm btn-ghost gap-1.5" :disabled="store.pending" @click="onRefresh">
@@ -115,15 +115,52 @@
         </div>
       </div>
 
-      <div class="card-body p-4">
+      <div class="card-body min-w-0 p-3 sm:p-4">
 
         <!-- Loading -->
         <div v-if="store.pending" class="space-y-2">
           <div v-for="n in 5" :key="n" class="h-12 rounded bg-base-200 animate-pulse" />
         </div>
 
-        <!-- Table -->
-        <div v-else-if="filteredRegistrations.length" class="overflow-x-auto">
+        <template v-else-if="filteredRegistrations.length">
+        <!-- Mobile cards -->
+        <div class="space-y-3 sm:hidden">
+          <article v-for="reg in filteredRegistrations" :key="`mobile-${reg.id}`" class="rounded-xl border border-base-200 bg-base-100 p-4">
+            <div class="flex min-w-0 items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h2 class="break-words text-sm font-semibold leading-5">{{ reg.suppliercategory?.name ?? '—' }}</h2>
+                <p class="mt-1 truncate text-xs text-base-content/45">{{ reg.suppliercategory?.section?.name ?? 'Supplier category' }}</p>
+              </div>
+              <span class="badge badge-ghost shrink-0 font-semibold tabular-nums">{{ reg.year ?? '—' }}</span>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+              <span class="badge badge-sm" :class="paymentBadge(reg.payment_status)">{{ paymentLabel(reg.payment_status) }}</span>
+              <span class="badge badge-sm" :class="approvalBadge(reg.approval_status)">{{ approvalLabel(reg.approval_status) }}</span>
+            </div>
+
+            <div v-if="hasActions(reg)" class="mt-4 grid gap-2">
+              <button v-if="canDownload(reg)" type="button" class="btn btn-outline btn-sm w-full" :disabled="downloadingId === reg.id" @click="onDownload(reg)">
+                <span v-if="downloadingId === reg.id" class="loading loading-spinner loading-xs" />
+                <Icon v-else name="lucide:download" class="h-4 w-4" />
+                {{ downloadingId === reg.id ? 'Downloading' : 'Download certificate' }}
+              </button>
+              <button v-if="canChangeCategory(reg)" type="button" class="btn btn-warning btn-soft btn-sm w-full" @click="openCategoryChange(reg)">
+                <Icon name="lucide:replace" class="h-4 w-4" />
+                Change category
+                <span class="badge badge-warning badge-sm ml-auto tabular-nums">{{ categoryChangeCounter(reg) }}</span>
+              </button>
+              <button v-if="canAutorenewal && canEnrolAutorenewal(reg)" type="button" class="btn btn-soft btn-sm w-full" :disabled="isEnrolled(reg) || enrollingId === reg.id" @click="onEnrolAutorenewal(reg)">
+                <span v-if="enrollingId === reg.id" class="loading loading-spinner loading-xs" />
+                <Icon v-else :name="isEnrolled(reg) ? 'lucide:check-circle-2' : 'lucide:refresh-cw'" class="h-4 w-4" />
+                {{ isEnrolled(reg) ? 'On autorenewal' : 'Add to autorenewal' }}
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden overflow-x-auto sm:block">
           <table class="table table-sm w-full">
             <thead>
               <tr class="text-xs text-base-content/50 uppercase">
@@ -215,6 +252,7 @@
             </tbody>
           </table>
         </div>
+        </template>
 
         <!-- Empty state -->
         <div v-else class="flex flex-col items-center gap-3 py-12 text-center">
