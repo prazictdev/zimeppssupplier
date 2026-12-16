@@ -3,7 +3,7 @@
     <section v-if="showWallets" aria-label="Available balances">
       <!-- Loading skeleton -->
       <div v-if="walletStore.pending" class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div v-for="n in 4" :key="n" class="skeleton h-28" />
+        <div v-for="n in 4" :key="n" class="skeleton h-24 sm:h-28" />
       </div>
 
       <Wallets v-else :wallets="wallets" />
@@ -181,12 +181,12 @@
           </NuxtLink>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3">
           <div
             v-for="tab in workspaceTabs"
             :key="`mobile-action-${tab.key}`"
             class="card card-sm relative border-2 shadow-sm"
-            :class="[tab.cardClasses, isEmptyCategoriesCard(tab.key) ? 'col-span-2 min-h-0' : 'min-h-36']"
+            :class="[tab.cardClasses, isEmptyCategoriesCard(tab.key) ? 'min-h-0' : 'min-h-36']"
           >
             <NuxtLink
               v-if="tab.key === 'registrations'"
@@ -209,7 +209,7 @@
                   <Icon name="lucide:folder-plus" class="h-6 w-6" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-sm font-bold">My categories</span>
+                  <span class="block text-sm font-bold">My registrations</span>
                   <span class="mt-0.5 block text-sm leading-5 text-base-content/65">No active supplier category found</span>
                   <span class="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">
                     Tap to get started
@@ -390,7 +390,7 @@ const clock = ref(Date.now())
 let countdownTimer
 
 const workspaceTabs = computed(() => [
-  { key: 'registrations', label: 'Registrations', mobileLabel: 'My categories', to: '/supplierregistrations', icon: 'lucide:clipboard-list', permission: 'can.access.myregistrations', activeClasses: 'tab-active border-primary bg-primary text-primary-content shadow-sm', cardClasses: 'border-primary/35 bg-primary/5 hover:border-primary/60', iconClasses: 'bg-primary/15 text-primary', panelTitle: 'Supplier registrations', mobilePanelTitle: 'My supplier categories', description: 'Review registration and certificate status.' },
+  { key: 'registrations', label: 'Registrations', mobileLabel: 'My registrations', to: '/supplierregistrations', icon: 'lucide:clipboard-list', permission: 'can.access.myregistrations', activeClasses: 'tab-active border-primary bg-primary text-primary-content shadow-sm', cardClasses: 'border-primary/35 bg-primary/5 hover:border-primary/60', iconClasses: 'bg-primary/15 text-primary', panelTitle: 'Supplier registrations', mobilePanelTitle: 'My registrations', description: 'Review registration and certificate status.' },
   { key: 'tenders', label: 'My tenders', to: '/mysupplierbids', icon: 'lucide:file-lock-2', permission: 'can.access.mysupplierbids', activeClasses: 'tab-active border-info bg-info text-info-content shadow-sm', cardClasses: 'border-info/35 bg-info/5 hover:border-info/60', iconClasses: 'bg-info/15 text-info', panelTitle: 'My tenders and EOIs', description: 'Continue drafts and track sealed submissions.', emptyIcon: 'lucide:file-search', emptyTitle: 'No tenders added yet', emptyDescription: 'Browse opportunities and add a tender or EOI when you are ready to respond.' },
   { key: 'awards', label: 'Awards', to: '/mysupplierawards', icon: 'lucide:award', permission: 'can.access.mysupplierwards', activeClasses: 'tab-active border-warning bg-warning text-warning-content shadow-sm', cardClasses: 'border-warning/40 bg-warning/10 hover:border-warning/70', iconClasses: 'bg-warning/20 text-warning-content', panelTitle: 'Award notices', description: 'Review outcomes and applicable standstill periods.', emptyIcon: 'lucide:trophy', emptyTitle: 'No award notices yet', emptyDescription: 'Published outcomes for opportunities in which you participated will appear here.' },
   { key: 'contracts', label: 'Contracts', to: '/suppliercontracts', icon: 'lucide:file-signature', permission: 'can.access.suppliercontracts', activeClasses: 'tab-active border-success bg-success text-success-content shadow-sm', cardClasses: 'border-success/35 bg-success/5 hover:border-success/60', iconClasses: 'bg-success/15 text-success', panelTitle: 'Supplier contracts', description: 'Manage awarded contracts and delivery obligations.', emptyIcon: 'lucide:file-signature', emptyTitle: 'No contracts yet', emptyDescription: 'Awarded contracts will appear here.' },
