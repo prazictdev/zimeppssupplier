@@ -65,6 +65,21 @@ export const useRegistrationStore = defineStore('registrations', () => {
     }
   }
 
+  async function changeCategory(registrationId, payload) {
+    const client = useSupplierClient()
+    try {
+      const response = await client(`/api/supplier/v1/registrations/${registrationId}/change-category`, {
+        method: 'POST',
+        body: payload,
+      })
+      await fetchRegistrations()
+      return { ok: true, data: response?.data ?? null, error: null }
+    } catch (err) {
+      const message = err?.data?.message ?? err?.response?._data?.message ?? err?.message ?? 'The category could not be changed.'
+      return { ok: false, data: null, error: message }
+    }
+  }
+
   async function fetchOutstandingActions() {
     const client = useSupplierClient()
     actionsPending.value = true
@@ -149,5 +164,6 @@ export const useRegistrationStore = defineStore('registrations', () => {
     fetchPaymentReconciliation,
     reconcilePaidRegistrations,
     downloadCertificate,
+    changeCategory,
   }
 })

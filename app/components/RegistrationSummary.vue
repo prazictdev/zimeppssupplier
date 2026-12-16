@@ -9,7 +9,7 @@
         </div>
         <div>
           <h2 class="text-sm font-semibold text-base-content">Supplier registrations</h2>
-          <p class="text-xs text-base-content/50">{{ currentYear }} financial year</p>
+          <p class="text-xs text-base-content/50">Current and future sessions</p>
         </div>
       </div>
       <NuxtLink to="/suppliernewapplication" class="btn btn-primary btn-sm w-full gap-2 sm:w-auto">
@@ -100,6 +100,10 @@
                     {{ downloadingId === reg.id ? 'Downloading' : 'Download certificate' }}
                   </button>
 
+                  <button v-if="reg.can_change_category" type="button" class="btn btn-warning btn-soft btn-sm w-full gap-2 whitespace-nowrap sm:w-auto" @click="openCategoryChange(reg)">
+                    <Icon name="lucide:replace" class="h-4 w-4" />Change category
+                  </button>
+
                   <button
                     v-if="allowAutorenewal && canEnrolAutorenewal(reg)"
                     type="button"
@@ -137,6 +141,7 @@
     </div>
 
   </div>
+  <RegistrationCategoryChangeDialog ref="categoryChangeDialog" />
 </template>
 
 
@@ -153,11 +158,14 @@ const autorenewalStore = useAutorenewalStore()
 const toast = useToast()
 const downloadingId = ref(null)
 const enrollingId = ref(null)
+const categoryChangeDialog = ref(null)
 
-const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number
+const currentYear = new Date().getFullYear()
+const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number && Number(reg.year) <= currentYear
 const canEnrolAutorenewal = (reg) => reg?.approval_status === 'APPROVED'
 const isEnrolled = (reg) => autorenewalStore.enrolledCategoryIds.has(reg?.suppliercategory_id)
-const hasActions = (reg) => canDownload(reg) || (props.allowAutorenewal && canEnrolAutorenewal(reg))
+const hasActions = (reg) => reg?.can_change_category || canDownload(reg) || (props.allowAutorenewal && canEnrolAutorenewal(reg))
+const openCategoryChange = reg => categoryChangeDialog.value?.open(reg)
 
 const autorenewalTitle = (reg) => {
   if (isEnrolled(reg)) return 'This category is already enrolled in autorenewal.'
@@ -197,8 +205,6 @@ const onEnrolAutorenewal = async (reg) => {
     toast.error({ title: 'Could not enrol', message: error, position: 'topRight', layout: 2 })
   }
 }
-
-const currentYear = new Date().getFullYear()
 
 const groupKeys = ['pending', 'awaiting', 'approved', 'rejected', 'expired']
 

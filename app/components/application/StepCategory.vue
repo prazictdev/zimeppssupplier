@@ -57,6 +57,7 @@
                   <th>Category</th>
                   <th>Section</th>
                   <th>Supplier type</th>
+                  <th>Registration year</th>
                   <th>Code</th>
                   <th></th>
                 </tr>
@@ -67,6 +68,7 @@
                   <td class="font-medium text-sm text-base-content">{{ reg.suppliercategory?.name }}</td>
                   <td class="text-sm text-base-content/60">{{ reg.suppliercategory?.section?.name ?? '—' }}</td>
                   <td class="text-sm text-base-content/60">{{ reg.suppliertype?.name ?? '—' }}</td>
+                  <td><span class="badge badge-primary badge-soft badge-sm">{{ reg.year }}</span></td>
                   <td>
                     <span v-if="reg.suppliercategory?.code" class="badge badge-ghost badge-sm font-mono">
                       {{ reg.suppliercategory.code }}
@@ -192,7 +194,7 @@
       <div class="modal-box max-w-lg">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h3 class="text-lg font-bold text-base-content">Select supplier type</h3>
+            <h3 class="text-lg font-bold text-base-content">Complete category registration</h3>
             <p class="mt-1 text-sm leading-5 text-base-content/60">
               Choose how your company supplies <strong class="text-base-content">{{ pendingCategory?.name }}</strong>.
             </p>
@@ -202,8 +204,22 @@
           </button>
         </div>
 
-        <div class="mt-5 rounded-box border border-base-300 bg-base-200/40 p-4">
+        <div class="mt-5 space-y-4 rounded-box border border-base-300 bg-base-200/40 p-4">
           <label class="fieldset">
+            <span class="fieldset-legend">Registration session</span>
+            <select v-model="selectedSessionId" class="select w-full" :class="sessionError ? 'select-error' : ''">
+              <option :value="null" disabled>Select registration year</option>
+              <option v-for="session in availableSessionsForPendingCategory" :key="session.id" :value="session.id">
+                {{ session.year }} · closes {{ formatSessionDate(session.closes_at) }}
+              </option>
+            </select>
+            <span v-if="sessionError" class="mt-1 text-xs text-error">{{ sessionError }}</span>
+          </label>
+          <div v-if="selectedSession?.year > currentYear" role="alert" class="alert alert-warning alert-soft text-sm">
+            <Icon name="lucide:calendar-clock" class="size-4" />
+            <span>Certificates for the {{ selectedSession.year }} session will be available for download starting 1 January {{ selectedSession.year }}.</span>
+          </div>
+          <label v-if="supplierTypes.length" class="fieldset">
             <span class="fieldset-legend">Supplier type</span>
             <select v-model="selectedSupplierTypeId" class="select w-full" :class="typeError ? 'select-error' : ''">
               <option :value="null" disabled>Select supplier type</option>
@@ -270,10 +286,22 @@ const saving = ref(null)
 const deleting = ref(null)
 const pendingCategory = ref(null)
 const supplierTypes = ref([])
+const registrationSessions = ref([])
 const selectedSupplierTypeId = ref(null)
+const selectedSessionId = ref(null)
 const typeError = ref('')
+const sessionError = ref('')
+const currentYear = new Date().getFullYear()
 
 const selected = computed(() => props.application.suppliercategories ?? [])
+const selectedSession = computed(() => registrationSessions.value.find(session => session.id === selectedSessionId.value) ?? null)
+const availableSessionsForPendingCategory = computed(() => {
+  if (!pendingCategory.value) return registrationSessions.value
+  const registeredYears = new Set(selected.value
+    .filter(registration => registration.suppliercategory_id === pendingCategory.value.id || registration.suppliercategory?.id === pendingCategory.value.id)
+    .map(registration => registration.year))
+  return registrationSessions.value.filter(session => !registeredYears.has(session.year))
+})
 
 onMounted(async () => {
   try {
@@ -304,7 +332,10 @@ const filteredCategories = computed(() => {
 })
 
 function isSelected(categoryId) {
-  return selected.value.some(r => r.suppliercategory_id === categoryId || r.suppliercategory?.id === categoryId)
+  const years = new Set(selected.value
+    .filter(registration => registration.suppliercategory_id === categoryId || registration.suppliercategory?.id === categoryId)
+    .map(registration => registration.year))
+  return registrationSessions.value.length > 0 && registrationSessions.value.every(session => years.has(session.year))
 }
 
 function openModal() {
@@ -323,7 +354,9 @@ function closeTypeModal() {
   pendingCategory.value = null
   supplierTypes.value = []
   selectedSupplierTypeId.value = null
+  selectedSessionId.value = null
   typeError.value = ''
+  sessionError.value = ''
 }
 
 function continueSelecting() {
@@ -338,25 +371,40 @@ async function pick(cat) {
   if (isSelected(cat.id) || saving.value) return
   saving.value = cat.id
   try {
-    const response = await client(`/api/supplier/v1/supplier-categories/${cat.id}/types`, {
-      method: 'GET',
-    })
-    const types = response?.data ?? []
+    const [typeResponse, sessionResponse] = await Promise.all([
+      client(`/api/supplier/v1/supplier-categories/${cat.id}/types`, {
+        method: 'GET',
+      }),
+      client('/api/supplier/v1/registration-sessions', {
+        method: 'GET',
+        query: { suppliercategory_id: cat.id },
+      }),
+    ])
+    const types = typeResponse?.data ?? []
+    const sessions = sessionResponse?.data ?? []
 
-    if (!types.length) {
-      await saveRegistration(cat, null)
+    if (!sessions.length) {
+      toast.error({
+        title: 'No registration session available',
+        message: 'There is no open registration window available for this category, or you are already registered for every open session.',
+        position: 'topRight',
+        layout: 2,
+      })
       return
     }
 
     pendingCategory.value = cat
     supplierTypes.value = types
+    registrationSessions.value = sessions
     selectedSupplierTypeId.value = null
+    selectedSessionId.value = availableSessionsForPendingCategory.value.length === 1 ? availableSessionsForPendingCategory.value[0].id : null
     typeError.value = ''
+    sessionError.value = ''
     await nextTick()
     typeModalRef.value?.showModal()
   } catch (error) {
     toast.error({
-      title: 'Supplier types could not be loaded',
+      title: 'Registration options could not be loaded',
       message: error?.data?.message
         ?? error?.response?._data?.message
         ?? 'Please check your connection and try again.',
@@ -370,12 +418,17 @@ async function pick(cat) {
 
 async function confirmSupplierType() {
   if (!pendingCategory.value) return
-  if (!selectedSupplierTypeId.value) {
+  if (!selectedSessionId.value) {
+    sessionError.value = 'Select a registration session to continue.'
+    return
+  }
+  if (supplierTypes.value.length && !selectedSupplierTypeId.value) {
     typeError.value = 'Select a supplier type to continue.'
     return
   }
 
   typeError.value = ''
+  sessionError.value = ''
   await saveRegistration(pendingCategory.value, selectedSupplierTypeId.value)
 }
 
@@ -387,6 +440,7 @@ async function saveRegistration(category, supplierTypeId) {
       body: {
         suppliercategory_id: category.id,
         suppliertype_id: supplierTypeId,
+        registration_session_id: selectedSessionId.value,
       },
     })
     emit('select', res.data)
@@ -394,7 +448,9 @@ async function saveRegistration(category, supplierTypeId) {
     await nextTick()
     addMoreModalRef.value?.showModal()
   } catch (error) {
-    const message = error?.data?.errors?.suppliertype_id?.[0]
+    const message = error?.data?.errors?.registration_session_id?.[0]
+      ?? error?.data?.errors?.suppliertype_id?.[0]
+      ?? error?.data?.errors?.suppliercategory_id?.[0]
       ?? error?.data?.message
       ?? error?.response?._data?.message
       ?? 'Please check your connection and try again.'
@@ -413,6 +469,10 @@ async function saveRegistration(category, supplierTypeId) {
   } finally {
     saving.value = null
   }
+}
+
+function formatSessionDate(value) {
+  return new Date(value).toLocaleDateString('en-ZW', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 async function remove(reg) {

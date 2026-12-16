@@ -10,7 +10,7 @@
             Supplier Registrations
           </h1>
           <p class="mt-1 text-green-100 text-sm">
-            All your supplier category registrations for {{ currentYear }}.
+            Supplier category registrations for current and future sessions.
           </p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2 shrink-0">
@@ -196,6 +196,12 @@
                         Download certificate
                       </button>
                     </li>
+                    <li v-if="reg.can_change_category">
+                      <button :popovertarget="`registration-actions-${reg.id}`" popovertargetaction="hide" @click="openCategoryChange(reg)">
+                        <Icon name="lucide:replace" class="h-4 w-4" />
+                        Change category
+                      </button>
+                    </li>
                     <li v-if="canAutorenewal && canEnrolAutorenewal(reg)">
                       <button
                         :popovertarget="`registration-actions-${reg.id}`"
@@ -238,6 +244,8 @@
       </div>
     </div>
 
+    <RegistrationCategoryChangeDialog ref="categoryChangeDialog" @changed="onCategoryChanged" />
+
   </div>
 </template>
 
@@ -259,6 +267,7 @@ const { can } = useAbility()
 const pendingUpgrade = computed(() => user.value?.data?.pending_upgrade_invoice ?? null)
 const downloadingId = ref(null)
 const enrollingId = ref(null)
+const categoryChangeDialog = ref(null)
 const search = ref('')
 const activeFilter = ref('all')
 const canAutorenewal = computed(() => can('can.access.supplierautorenewals'))
@@ -336,7 +345,7 @@ const emptyIcon = computed(() => activeFilter.value === 'all' ? 'lucide:file-plu
 
 const emptyTitle = computed(() => {
   if (search.value) return 'No registrations match your search'
-  if (activeFilter.value === 'all') return `No registrations for ${currentYear}`
+  if (activeFilter.value === 'all') return 'No current or future registrations'
   return `No ${activeFilter.value} registrations`
 })
 
@@ -346,10 +355,12 @@ const emptyHint = computed(() => {
   return 'Switch tabs above to see registrations in other states.'
 })
 
-const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number
+const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number && Number(reg.year) <= currentYear
 const canEnrolAutorenewal = (reg) => reg?.approval_status === 'APPROVED'
 const isEnrolled = (reg) => autorenewalStore.enrolledCategoryIds.has(reg?.suppliercategory_id)
-const hasActions = (reg) => canDownload(reg) || (canAutorenewal.value && canEnrolAutorenewal(reg))
+const hasActions = (reg) => reg?.can_change_category || canDownload(reg) || (canAutorenewal.value && canEnrolAutorenewal(reg))
+const openCategoryChange = reg => categoryChangeDialog.value?.open(reg)
+const onCategoryChanged = () => toast.success({ title: 'Category changed', message: 'Your registration and stored certificate have been updated.', position: 'topRight', layout: 2 })
 
 function isExpired(reg) {
   if (!reg?.expirydate) return false
