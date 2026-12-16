@@ -51,7 +51,6 @@
               <th>Category</th>
               <th class="hidden md:table-cell">Reg. Date</th>
               <th class="hidden md:table-cell">Expiry</th>
-              <th class="hidden lg:table-cell">Certificate</th>
               <th class="hidden sm:table-cell">Payment</th>
               <th class="hidden sm:table-cell">Approval</th>
               <th></th>
@@ -74,7 +73,6 @@
               </td>
               <td class="hidden md:table-cell text-sm text-base-content/70">{{ formatDate(reg.registrationdate) }}</td>
               <td class="hidden md:table-cell text-sm text-base-content/70">{{ formatDate(reg.expirydate) }}</td>
-              <td class="hidden lg:table-cell text-sm font-mono text-base-content/70">{{ reg.certificate_number ?? '—' }}</td>
               <td class="hidden sm:table-cell">
                 <span class="badge badge-sm" :class="paymentBadge(reg.payment_status)">
                   {{ paymentLabel(reg.payment_status) }}
@@ -100,8 +98,10 @@
                     {{ downloadingId === reg.id ? 'Downloading' : 'Download certificate' }}
                   </button>
 
-                  <button v-if="reg.can_change_category" type="button" class="btn btn-warning btn-soft btn-sm w-full gap-2 whitespace-nowrap sm:w-auto" @click="openCategoryChange(reg)">
-                    <Icon name="lucide:replace" class="h-4 w-4" />Change category
+                  <button v-if="canChangeCategory(reg)" type="button" class="btn btn-warning btn-soft btn-sm w-full gap-2 whitespace-nowrap sm:w-auto" @click="openCategoryChange(reg)">
+                    <Icon name="lucide:replace" class="h-4 w-4" />
+                    Change category
+                    <span class="badge badge-warning badge-sm tabular-nums">{{ categoryChangeCounter(reg) }}</span>
                   </button>
 
                   <button
@@ -159,12 +159,13 @@ const toast = useToast()
 const downloadingId = ref(null)
 const enrollingId = ref(null)
 const categoryChangeDialog = ref(null)
+const { canChangeCategory, categoryChangeCounter } = useCategoryChangeCounter()
 
 const currentYear = new Date().getFullYear()
 const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number && Number(reg.year) <= currentYear
 const canEnrolAutorenewal = (reg) => reg?.approval_status === 'APPROVED'
 const isEnrolled = (reg) => autorenewalStore.enrolledCategoryIds.has(reg?.suppliercategory_id)
-const hasActions = (reg) => reg?.can_change_category || canDownload(reg) || (props.allowAutorenewal && canEnrolAutorenewal(reg))
+const hasActions = (reg) => canChangeCategory(reg) || canDownload(reg) || (props.allowAutorenewal && canEnrolAutorenewal(reg))
 const openCategoryChange = reg => categoryChangeDialog.value?.open(reg)
 
 const autorenewalTitle = (reg) => {
@@ -176,7 +177,7 @@ const downloadTitle = (reg) => {
   if (reg?.is_locked) return 'Certificate locked until the supplier type upgrade invoice is settled.'
   if (reg?.approval_status !== 'APPROVED') return 'Certificate available once your registration is approved.'
   if (!reg?.certificate_number) return 'Certificate is being prepared. Try again shortly.'
-  return `Download certificate ${reg.certificate_number}`
+  return 'Download certificate'
 }
 
 const onDownload = async (reg) => {

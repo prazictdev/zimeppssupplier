@@ -131,7 +131,6 @@
                 <th class="hidden md:table-cell">Section</th>
                 <th class="hidden md:table-cell">Reg. Date</th>
                 <th class="hidden md:table-cell">Expiry</th>
-                <th class="hidden lg:table-cell">Certificate</th>
                 <th class="hidden sm:table-cell">Payment</th>
                 <th class="hidden sm:table-cell">Approval</th>
                 <th></th>
@@ -156,7 +155,6 @@
                 <td class="hidden md:table-cell text-sm text-base-content/70">
                   <span :class="isExpired(reg) ? 'text-error font-medium' : ''">{{ formatDate(reg.expirydate) }}</span>
                 </td>
-                <td class="hidden lg:table-cell text-sm font-mono text-base-content/70">{{ reg.certificate_number ?? '—' }}</td>
                 <td class="hidden sm:table-cell">
                   <span class="badge badge-sm" :class="paymentBadge(reg.payment_status)">{{ paymentLabel(reg.payment_status) }}</span>
                 </td>
@@ -188,7 +186,7 @@
                         :popovertarget="`registration-actions-${reg.id}`"
                         popovertargetaction="hide"
                         :disabled="downloadingId === reg.id"
-                        :title="`Download certificate ${reg.certificate_number}`"
+                        title="Download certificate"
                         @click="onDownload(reg)"
                       >
                         <span v-if="downloadingId === reg.id" class="loading loading-spinner loading-xs" />
@@ -196,10 +194,11 @@
                         Download certificate
                       </button>
                     </li>
-                    <li v-if="reg.can_change_category">
+                    <li v-if="canChangeCategory(reg)">
                       <button :popovertarget="`registration-actions-${reg.id}`" popovertargetaction="hide" @click="openCategoryChange(reg)">
                         <Icon name="lucide:replace" class="h-4 w-4" />
                         Change category
+                        <span class="badge badge-warning badge-sm ml-auto tabular-nums">{{ categoryChangeCounter(reg) }}</span>
                       </button>
                     </li>
                     <li v-if="canAutorenewal && canEnrolAutorenewal(reg)">
@@ -268,6 +267,7 @@ const pendingUpgrade = computed(() => user.value?.data?.pending_upgrade_invoice 
 const downloadingId = ref(null)
 const enrollingId = ref(null)
 const categoryChangeDialog = ref(null)
+const { canChangeCategory, categoryChangeCounter } = useCategoryChangeCounter()
 const search = ref('')
 const activeFilter = ref('all')
 const canAutorenewal = computed(() => can('can.access.supplierautorenewals'))
@@ -358,7 +358,7 @@ const emptyHint = computed(() => {
 const canDownload = (reg) => !reg?.is_locked && reg?.approval_status === 'APPROVED' && !!reg?.certificate_number && Number(reg.year) <= currentYear
 const canEnrolAutorenewal = (reg) => reg?.approval_status === 'APPROVED'
 const isEnrolled = (reg) => autorenewalStore.enrolledCategoryIds.has(reg?.suppliercategory_id)
-const hasActions = (reg) => reg?.can_change_category || canDownload(reg) || (canAutorenewal.value && canEnrolAutorenewal(reg))
+const hasActions = (reg) => canChangeCategory(reg) || canDownload(reg) || (canAutorenewal.value && canEnrolAutorenewal(reg))
 const openCategoryChange = reg => categoryChangeDialog.value?.open(reg)
 const onCategoryChanged = () => toast.success({ title: 'Category changed', message: 'Your registration and stored certificate have been updated.', position: 'topRight', layout: 2 })
 
