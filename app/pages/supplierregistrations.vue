@@ -129,8 +129,7 @@
               <tr class="text-xs text-base-content/50 uppercase">
                 <th>Category</th>
                 <th class="hidden md:table-cell">Section</th>
-                <th class="hidden md:table-cell">Reg. Date</th>
-                <th class="hidden md:table-cell">Expiry</th>
+                <th class="hidden md:table-cell">Reg. Year</th>
                 <th class="hidden sm:table-cell">Payment</th>
                 <th class="hidden sm:table-cell">Approval</th>
                 <th></th>
@@ -140,9 +139,7 @@
               <tr v-for="reg in filteredRegistrations" :key="reg.id" class="hover">
                 <td>
                   <p class="font-medium text-sm">{{ reg.suppliercategory?.name ?? '—' }}</p>
-                  <p class="text-xs text-base-content/40 md:hidden">
-                    {{ formatDate(reg.registrationdate) }} → {{ formatDate(reg.expirydate) }}
-                  </p>
+                  <p class="text-xs text-base-content/40 md:hidden">Registration year: {{ reg.year ?? '—' }}</p>
                   <div class="flex flex-wrap gap-2 mt-1.5 sm:hidden">
                     <span class="badge badge-xs" :class="paymentBadge(reg.payment_status)">{{ paymentLabel(reg.payment_status) }}</span>
                     <span class="badge badge-xs" :class="approvalBadge(reg.approval_status)">{{ approvalLabel(reg.approval_status) }}</span>
@@ -151,10 +148,7 @@
                 <td class="hidden md:table-cell text-sm text-base-content/70">
                   {{ reg.suppliercategory?.section?.name ?? '—' }}
                 </td>
-                <td class="hidden md:table-cell text-sm text-base-content/70">{{ formatDate(reg.registrationdate) }}</td>
-                <td class="hidden md:table-cell text-sm text-base-content/70">
-                  <span :class="isExpired(reg) ? 'text-error font-medium' : ''">{{ formatDate(reg.expirydate) }}</span>
-                </td>
+                <td class="hidden md:table-cell text-sm font-semibold tabular-nums text-base-content/70">{{ reg.year ?? '—' }}</td>
                 <td class="hidden sm:table-cell">
                   <span class="badge badge-sm" :class="paymentBadge(reg.payment_status)">{{ paymentLabel(reg.payment_status) }}</span>
                 </td>
@@ -362,11 +356,6 @@ const hasActions = (reg) => canChangeCategory(reg) || canDownload(reg) || (canAu
 const openCategoryChange = reg => categoryChangeDialog.value?.open(reg)
 const onCategoryChanged = () => toast.success({ title: 'Category changed', message: 'Your registration and stored certificate have been updated.', position: 'topRight', layout: 2 })
 
-function isExpired(reg) {
-  if (!reg?.expirydate) return false
-  return new Date(reg.expirydate) < new Date()
-}
-
 const onRefresh = () => {
   store.fetchRegistrations()
   if (canAutorenewal.value) autorenewalStore.fetch()
@@ -397,11 +386,6 @@ const onEnrolAutorenewal = async (reg) => {
   } else {
     toast.error({ title: 'Could not enrol', message: error, position: 'topRight', layout: 2 })
   }
-}
-
-function formatDate(date) {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-ZW', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function paymentLabel(status) {

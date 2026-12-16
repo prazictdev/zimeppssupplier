@@ -49,8 +49,7 @@
           <thead>
             <tr class="text-xs text-base-content/50">
               <th>Category</th>
-              <th class="hidden md:table-cell">Reg. Date</th>
-              <th class="hidden md:table-cell">Expiry</th>
+              <th class="hidden md:table-cell">Reg. Year</th>
               <th class="hidden sm:table-cell">Payment</th>
               <th class="hidden sm:table-cell">Approval</th>
               <th></th>
@@ -60,6 +59,7 @@
             <tr v-for="reg in allRegistrations" :key="reg.id" class="block border-b border-base-200 py-2 last:border-0 sm:table-row sm:border-0 sm:py-0">
               <td class="block sm:table-cell">
                 <p class="font-medium text-sm">{{ reg.suppliercategory?.name ?? '—' }}</p>
+                <p class="mt-1 text-xs text-base-content/45 md:hidden">Registration year: {{ reg.year ?? '—' }}</p>
                 <div class="flex flex-wrap gap-2 mt-1.5 sm:hidden">
                   <span class="flex items-center gap-1">
                     <span class="text-xs text-base-content/40">Payment:</span>
@@ -71,8 +71,7 @@
                   </span>
                 </div>
               </td>
-              <td class="hidden md:table-cell text-sm text-base-content/70">{{ formatDate(reg.registrationdate) }}</td>
-              <td class="hidden md:table-cell text-sm text-base-content/70">{{ formatDate(reg.expirydate) }}</td>
+              <td class="hidden md:table-cell text-sm font-semibold tabular-nums text-base-content/70">{{ reg.year ?? '—' }}</td>
               <td class="hidden sm:table-cell">
                 <span class="badge badge-sm" :class="paymentBadge(reg.payment_status)">
                   {{ paymentLabel(reg.payment_status) }}
@@ -229,11 +228,6 @@ const incompleteRegistrationMessage = computed(() => {
   }
   return `${count} supplier category registrations are still awaiting payment.`
 })
-
-function formatDate(date) {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-ZW', { day: '2-digit', month: 'short', year: 'numeric' })
-}
 
 function paymentLabel(status) {
   const labels = { PENDING: 'Pending', AWAITING: 'Awaiting', PAID: 'Paid' }
