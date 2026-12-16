@@ -8,9 +8,6 @@
 
       <Wallets v-else :wallets="wallets" />
 
-      <div class="mt-3 flex justify-end">
-        <NuxtLink to="/supplierstatement" class="btn btn-ghost btn-sm w-full sm:w-auto">View statement</NuxtLink>
-      </div>
     </section>
 
     <section v-if="workspaceTabs.length" aria-label="Procurement workspace" class="space-y-4">
@@ -157,10 +154,18 @@
 
       <div class="md:hidden">
         <div class="mb-3 flex items-end justify-between gap-3">
-          <div>
+          <div class="min-w-0">
             <h2 class="font-bold">Your procurement activity</h2>
-            <p class="text-xs text-base-content/55">Tap a card to see the latest details.</p>
+            <p class="mt-0.5 text-xs text-base-content/55">Your registrations, bids and outcomes.</p>
           </div>
+          <NuxtLink
+            v-if="workspaceTabs.some(tab => tab.key === 'registrations')"
+            to="/suppliernewapplication"
+            class="btn btn-primary btn-sm h-9 shrink-0 rounded-xl px-3"
+          >
+            <Icon name="lucide:plus" class="h-4 w-4" aria-hidden="true" />
+            New
+          </NuxtLink>
         </div>
 
         <div
@@ -181,58 +186,28 @@
           </NuxtLink>
         </div>
 
-        <div class="grid grid-cols-1 gap-3">
-          <div
+        <div class="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-[0_8px_28px_rgba(23,33,27,0.05)]">
+          <button
             v-for="tab in workspaceTabs"
             :key="`mobile-action-${tab.key}`"
-            class="card card-sm relative border-2 shadow-sm"
-            :class="[tab.cardClasses, isEmptyCategoriesCard(tab.key) ? 'min-h-0' : 'min-h-36']"
+            type="button"
+            class="flex w-full min-w-0 items-center gap-3 border-b border-base-300 px-4 py-3.5 text-left transition-colors last:border-b-0 active:bg-base-200"
+            :aria-label="`Show ${tab.mobileLabel || tab.label} details`"
+            @click="openMobileTab(tab.key)"
           >
-            <NuxtLink
-              v-if="tab.key === 'registrations'"
-              to="/suppliernewapplication"
-              class="btn btn-primary btn-xs absolute right-3 top-3 z-10 gap-1"
-              aria-label="Start a new supplier category registration"
-            >
-              <Icon name="lucide:plus" class="h-3.5 w-3.5" aria-hidden="true" />
-              New
-            </NuxtLink>
-
-            <button
-              type="button"
-              class="h-full w-full text-left transition active:scale-[0.98]"
-              :aria-label="isEmptyCategoriesCard(tab.key) ? 'No active supplier category found. Get started' : `Show ${tab.mobileLabel || tab.label} details`"
-              @click="openMobileTab(tab.key)"
-            >
-              <span v-if="isEmptyCategoriesCard(tab.key)" class="flex w-full items-center gap-4 p-4 pr-20">
-                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-box bg-primary/15 text-primary">
-                  <Icon name="lucide:folder-plus" class="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-sm font-bold">My registrations</span>
-                  <span class="mt-0.5 block text-sm leading-5 text-base-content/65">No active supplier category found</span>
-                  <span class="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                    Tap to get started
-                    <Icon name="lucide:arrow-right" class="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </span>
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="tab.iconClasses">
+              <Icon :name="tab.icon" class="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-semibold">{{ tab.mobileLabel || tab.label }}</span>
+              <span class="mt-0.5 block truncate text-xs text-base-content/50">
+                {{ tab.key === 'registrations' && isEmptyCategoriesCard(tab.key) ? 'No active registrations yet' : tab.description }}
               </span>
-
-              <span v-else class="card-body w-full justify-between gap-4 p-4">
-                <span class="flex items-start justify-between gap-2">
-                  <span class="grid h-11 w-11 place-items-center rounded-box" :class="tab.iconClasses">
-                    <Icon :name="tab.icon" class="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <Icon v-if="tab.key !== 'registrations'" name="lucide:arrow-up-right" class="h-4 w-4 text-base-content/35" aria-hidden="true" />
-                </span>
-                <span>
-                  <span v-if="tabLoading(tab.key)" class="skeleton mb-1 block h-8 w-12" />
-                  <span v-else class="block text-3xl font-black tabular-nums leading-none">{{ tabCount(tab.key) ?? 0 }}</span>
-                  <span class="mt-2 block text-sm font-semibold leading-5">{{ tab.mobileLabel || tab.label }}</span>
-                </span>
-              </span>
-            </button>
-          </div>
+            </span>
+            <span v-if="tabLoading(tab.key)" class="skeleton h-6 w-8 shrink-0 rounded-full" />
+            <span v-else class="badge badge-ghost h-7 min-w-7 shrink-0 border-base-300 px-2 font-bold tabular-nums">{{ tabCount(tab.key) ?? 0 }}</span>
+            <Icon name="lucide:chevron-right" class="h-4 w-4 shrink-0 text-base-content/30" aria-hidden="true" />
+          </button>
         </div>
 
         <dialog ref="mobileActivityDialog" class="modal modal-bottom sm:modal-middle" @close="activeMobileTab = ''">
