@@ -7,7 +7,7 @@
           v-if="showLogoImage"
           :src="imgUrl"
           alt="Coat of Arms of Zimbabwe"
-          class="h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5"
+          class="hidden h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5 lg:block"
           @error="onLogoError"
         />
         <div :class="['min-w-0 leading-tight', collapsed ? 'lg:hidden' : '']">

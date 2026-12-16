@@ -8,9 +8,18 @@
       <button class="btn btn-ghost btn-sm hidden lg:inline-flex" :aria-label="sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'" :title="sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'" @click="$emit('toggleCollapse')">
         <Icon :name="sidebarCollapsed ? 'lucide:panel-left-open' : 'lucide:panel-left-close'" class="h-5 w-5" />
       </button>
-      <NuxtLink to="/dashboard" class="flex min-w-0 flex-col sm:hidden" aria-label="ZePPs supplier portal home">
-        <span class="truncate text-sm font-bold leading-tight text-base-content">ZePPs</span>
-        <span class="truncate text-[0.6875rem] leading-tight text-base-content/50">Supplier portal</span>
+      <NuxtLink to="/dashboard" class="flex min-w-0 items-center gap-2 sm:hidden" aria-label="ZePPs supplier portal home">
+        <img
+          v-if="showMobileLogo"
+          src="/img/nationalemblem.png"
+          alt="Coat of Arms of Zimbabwe"
+          class="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-0.5"
+          @error="showMobileLogo = false"
+        />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-sm font-bold leading-tight text-base-content">ZePPs</span>
+          <span class="truncate text-[0.6875rem] leading-tight text-base-content/50">Supplier portal</span>
+        </span>
       </NuxtLink>
       <div class="hidden min-w-0 flex-col sm:flex">
         <p class="truncate text-sm font-bold leading-tight text-base-content">{{ companyDisplayName }}</p>
@@ -54,6 +63,7 @@ const { user } = useSanctumAuth()
 const { logoutUser } = useAuthHelper()
 const { can } = useAbility()
 const upgradeModal = ref(null)
+const showMobileLogo = ref(true)
 const userData = computed(() => user.value?.data?.user ?? null)
 const company = computed(() => user.value?.data?.company ?? null)
 const hasCompletedOrganisationSetup = computed(() => user.value?.data?.profile_complete === true)
