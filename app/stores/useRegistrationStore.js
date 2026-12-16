@@ -57,6 +57,19 @@ export const useRegistrationStore = defineStore('registrations', () => {
       a.remove()
       URL.revokeObjectURL(url)
 
+      registrations.value = Object.fromEntries(
+        Object.entries(registrations.value).map(([group, items]) => [
+          group,
+          items.map(registration => registration.id === registrationId
+            ? {
+                ...registration,
+                certificate_download_count: Number(registration.certificate_download_count ?? 0) + 1,
+                can_change_category: false,
+              }
+            : registration),
+        ]),
+      )
+
       return { ok: true, error: null }
     } catch (err) {
       const message =
@@ -75,7 +88,14 @@ export const useRegistrationStore = defineStore('registrations', () => {
       await fetchRegistrations()
       return { ok: true, data: response?.data ?? null, error: null }
     } catch (err) {
-      const message = err?.data?.message ?? err?.response?._data?.message ?? err?.message ?? 'The category could not be changed.'
+      const message = err?.data?.errors?.registration?.[0]
+        ?? err?.data?.errors?.suppliercategory_id?.[0]
+        ?? err?.response?._data?.errors?.registration?.[0]
+        ?? err?.response?._data?.errors?.suppliercategory_id?.[0]
+        ?? err?.data?.message
+        ?? err?.response?._data?.message
+        ?? err?.message
+        ?? 'The category could not be changed.'
       return { ok: false, data: null, error: message }
     }
   }

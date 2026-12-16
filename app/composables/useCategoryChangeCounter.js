@@ -19,7 +19,7 @@ export function useCategoryChangeCounter() {
   }
 
   const canChangeCategory = (registration) => {
-    if (!registration?.can_change_category) return false
+    if (!registration?.can_change_category || Number(registration?.certificate_download_count ?? 0) > 0) return false
     const remaining = remainingMilliseconds(registration)
     return remaining === null || remaining > 0
   }
