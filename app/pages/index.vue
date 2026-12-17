@@ -42,9 +42,13 @@
                 <button type="button" class="btn h-12 w-full border-[#182b67] bg-[#182b67] px-6 text-sm text-white hover:border-[#101d3f] hover:bg-[#101d3f] sm:w-auto" @click="scrollToTenders">
                   Browse opportunities <Icon name="lucide:arrow-right" class="h-4 w-4" />
                 </button>
-                <NuxtLink to="/register" class="btn btn-outline h-12 w-full border-[#182b67]/35 bg-white px-6 text-sm text-[#182b67] hover:border-[#182b67] hover:bg-slate-50 sm:w-auto">
+                <NuxtLink v-if="isRegistrationOpen" to="/register" class="btn btn-outline h-12 w-full border-[#182b67]/35 bg-white px-6 text-sm text-[#182b67] hover:border-[#182b67] hover:bg-slate-50 sm:w-auto">
                   Create supplier account
                 </NuxtLink>
+                <button v-else type="button" disabled class="btn btn-outline h-12 w-full cursor-not-allowed border-[#182b67]/20 bg-white/70 px-6 text-sm text-[#182b67]/45 sm:w-auto" title="Registration opens 21 December 2026">
+                  Create supplier account
+                  <Icon name="lucide:calendar-clock" class="h-4 w-4" />
+                </button>
               </div>
           </div>
 
@@ -204,7 +208,7 @@
     <footer class="border-t border-slate-200 bg-white">
       <div class="app-shell grid grid-cols-2 gap-x-6 gap-y-8 px-5 py-9 sm:gap-x-8 sm:gap-y-10 sm:px-8 sm:py-12 md:grid-cols-3 lg:grid-cols-[1.4fr_0.75fr_0.75fr_1.15fr]">
         <div class="col-span-2 text-center md:col-span-3 lg:col-span-1 lg:text-left"><div class="flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:text-left lg:justify-start"><img src="/img/prazlogo.jpg" alt="Procurement Regulatory Authority of Zimbabwe logo" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 object-contain"><div class="min-w-0"><p class="text-sm font-black">ZePPs</p><p class="text-xs leading-5 text-slate-400">Zimbabwe Electronic Public Procurement System</p></div></div><p class="mx-auto mt-4 max-w-lg text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6 lg:mx-0 lg:max-w-sm">Developed and maintained by the Procurement Regulatory Authority of Zimbabwe, which promotes transparent, fair, competitive and accountable public procurement.</p></div>
-        <div><h3 class="text-sm font-bold">Suppliers</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/register" class="hover:text-emerald-700">Register</NuxtLink></li><li><NuxtLink to="/login" class="hover:text-emerald-700">Sign in</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToTenders">Browse tenders</button></li></ul></div>
+        <div><h3 class="text-sm font-bold">Suppliers</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink v-if="isRegistrationOpen" to="/register" class="hover:text-emerald-700">Register</NuxtLink><span v-else class="cursor-not-allowed text-slate-400">Register (opens 21 Dec)</span></li><li><NuxtLink v-if="isRegistrationOpen" to="/login" class="hover:text-emerald-700">Sign in</NuxtLink><span v-else class="cursor-not-allowed text-slate-400">Sign in (opens 21 Dec)</span></li><li><button class="hover:text-emerald-700" @click="scrollToTenders">Browse tenders</button></li></ul></div>
         <div><h3 class="text-sm font-bold">Platform</h3><ul class="mt-4 space-y-2 text-sm text-slate-500"><li><NuxtLink to="/modules" class="hover:text-emerald-700">Supplier modules</NuxtLink></li><li><button class="hover:text-emerald-700" @click="scrollToHowItWorks">How it works</button></li><li><a href="https://www.praz.org.zw" class="hover:text-emerald-700">About PRAZ</a></li></ul></div>
         <div class="col-span-2 border-t border-slate-100 pt-8 md:col-span-1 md:border-t-0 md:pt-0">
           <h3 class="text-sm font-bold">Contact</h3>
@@ -229,6 +233,7 @@ useHead({
 })
 
 const { getPublishedTenders, getPublicConsultancyEois, getTenderStats } = usePublicTenderHelper()
+const { isRegistrationOpen } = useRegistrationLaunch()
 const searchQuery = ref('')
 const activeTenderFilter = ref('all')
 const tenders = ref([])

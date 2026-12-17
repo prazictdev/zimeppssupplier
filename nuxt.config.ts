@@ -72,6 +72,7 @@ export default defineNuxtConfig({
     public: {
       idleTimeoutSeconds: Number(process.env.NUXT_PUBLIC_IDLE_TIMEOUT_SECONDS || 900),
       idleWarningSeconds: Number(process.env.NUXT_PUBLIC_IDLE_WARNING_SECONDS || 60),
+      registrationOpensAt: process.env.NUXT_PUBLIC_REGISTRATION_OPENS_AT || '2026-12-21T00:00:00+02:00',
     },
   },
   sanctum: {
