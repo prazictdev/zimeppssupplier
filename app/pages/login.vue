@@ -56,6 +56,8 @@
 </template>
 
 <script setup>
+import TurnstileWidget from '~/components/TurnstileWidget.client.vue'
+
 definePageMeta({ layout: 'auth', sanctum: { guestOnly: true } })
 useHead({ title: 'Supplier sign in' })
 
