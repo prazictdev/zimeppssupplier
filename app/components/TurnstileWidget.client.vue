@@ -6,6 +6,7 @@
 const props = defineProps({
   siteKey: { type: String, required: true },
   resetKey: { type: Number, default: 0 },
+  action: { type: String, default: 'login' },
 })
 
 const emit = defineEmits(['verified', 'expired', 'error'])
@@ -45,7 +46,7 @@ const renderWidget = async () => {
 
     widgetId = turnstile.render(container.value, {
       sitekey: props.siteKey,
-      action: 'login',
+      action: props.action,
       appearance: 'always',
       size: 'flexible',
       theme: 'auto',
