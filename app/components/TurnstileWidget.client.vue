@@ -1,5 +1,11 @@
 <template>
-  <div ref="container" class="min-h-[65px] w-full" />
+  <div
+    ref="container"
+    :class="[
+      'flex w-full',
+      widgetSize === 'compact' ? 'min-h-[140px] justify-center' : 'min-h-[65px]',
+    ]"
+  />
 </template>
 
 <script setup>
@@ -11,6 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['verified', 'expired', 'error'])
 const container = ref(null)
+const widgetSize = ref('flexible')
 let widgetId = null
 
 const loadTurnstile = () => new Promise((resolve, reject) => {
@@ -48,7 +55,7 @@ const renderWidget = async () => {
       sitekey: props.siteKey,
       action: props.action,
       appearance: 'always',
-      size: 'flexible',
+      size: widgetSize.value,
       theme: 'auto',
       callback: (token) => emit('verified', token),
       'expired-callback': () => emit('expired'),
@@ -63,7 +70,10 @@ watch(() => props.resetKey, () => {
   if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId)
 })
 
-onMounted(renderWidget)
+onMounted(() => {
+  widgetSize.value = window.matchMedia('(max-width: 639px)').matches ? 'compact' : 'flexible'
+  renderWidget()
+})
 onBeforeUnmount(() => {
   if (widgetId !== null && window.turnstile) window.turnstile.remove(widgetId)
 })
