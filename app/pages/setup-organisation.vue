@@ -51,6 +51,7 @@
             ref="step3Ref"
             :company-id="savedCompanyId"
             :customertype-id="form.customertype_id"
+            @completion-change="stepThreeComplete = $event"
           />
 
           <SetupStepFour
@@ -120,8 +121,11 @@
           <p v-if="step === 2 && !step2Ref?.isStepComplete" class="text-xs text-base-content/60 sm:text-sm">
             Add at least one shareholder and allocate their shares to continue.
           </p>
+          <p v-if="step === 3 && !stepThreeComplete" class="text-xs text-base-content/60 sm:text-sm">
+            Upload all required documents to continue.
+          </p>
           <button
-            v-if="step < steps.length"
+            v-if="showNextButton"
             type="button"
             class="btn btn-success gap-2"
             :disabled="submitting || (step === 2 && !step2Ref?.isStepComplete) || (step === 4 && !step4Ref?.isStepComplete)"
@@ -184,6 +188,7 @@ const submitting = ref(false);
 const serverError = ref('');
 const validationErrors = ref([]);
 const savedCompanyId = ref(null);
+const stepThreeComplete = ref(false);
 
 // Shared data for StepOne
 const customerTypes = ref([]);
@@ -229,6 +234,11 @@ const step2Ref = ref(null);
 const step3Ref = ref(null);
 const step4Ref = ref(null);
 const affirmativeGroupsRef = ref(null);
+
+const showNextButton = computed(() => (
+  step.value < steps.length
+  && (step.value !== 3 || stepThreeComplete.value)
+));
 
 
 const clearErrors = () => Object.keys(errors).forEach((k) => (errors[k] = ''));
@@ -296,6 +306,7 @@ const nextStep = async () => {
 };
 
 watch(step, (currentStep) => {
+  if (currentStep !== 3) stepThreeComplete.value = false;
   if (currentStep === 2) step2Ref.value?.load();
   if (currentStep === 3) step3Ref.value?.load();
   if (currentStep === 4) step4Ref.value?.load();

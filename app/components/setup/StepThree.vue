@@ -15,6 +15,12 @@
         <span class="loading loading-spinner loading-md text-primary"></span>
       </div>
 
+      <div v-else-if="loadError" role="alert" class="alert alert-error alert-soft">
+        <Icon name="lucide:circle-alert" class="h-5 w-5 shrink-0" />
+        <span>{{ loadError }}</span>
+        <button type="button" class="btn btn-sm" @click="load">Retry</button>
+      </div>
+
       <div v-else-if="!requiredDocs.length" class="text-center py-12">
         <Icon name="lucide:check-circle" class="w-12 h-12 text-success mx-auto mb-3" />
         <p class="text-base-content/60 text-sm">No documents are required for your customer type.</p>
@@ -164,6 +170,7 @@ const props = defineProps({
   companyId: { type: Number, default: null },
   customertypeId: { type: Number, default: null },
 });
+const emit = defineEmits(['completion-change']);
 
 const {
   getDocumentRequirementGroups,
@@ -174,6 +181,8 @@ const {
 } = useOrganisationHelper();
 
 const docsLoading = ref(false);
+const docsLoaded = ref(false);
+const loadError = ref('');
 const requiredDocs = ref([]);
 const uploadedDocs = ref([]);
 const uploadingId = ref(null);
@@ -225,8 +234,16 @@ const missingDocs = computed(() =>
 );
 
 const allDocumentsUploaded = computed(() =>
-  !docsLoading.value && activeDocs.value.length > 0 && missingDocs.value.length === 0
+  docsLoaded.value
+  && !docsLoading.value
+  && !loadError.value
+  && missingDocs.value.length === 0
+  && (activeDocs.value.length > 0 || requiredDocs.value.length === 0)
 );
+
+watch(allDocumentsUploaded, (isComplete) => {
+  emit('completion-change', isComplete);
+}, { immediate: true });
 
 const formatBytes = (bytes) => {
   if (!bytes) return '';
@@ -260,11 +277,23 @@ const clearDocumentPreview = () => {
 const load = async () => {
   if (!props.companyId || !props.customertypeId) return;
   docsLoading.value = true;
+  docsLoaded.value = false;
+  loadError.value = '';
   const [reqRes, upRes, groupRes] = await Promise.all([
     getRequiredDocuments(props.customertypeId),
     getUploadedDocuments(props.companyId),
     getDocumentRequirementGroups(),
   ]);
+
+  if (!reqRes.ok || !upRes.ok) {
+    requiredDocs.value = [];
+    uploadedDocs.value = [];
+    loadError.value = reqRes.error || upRes.error || 'Could not verify the required documents. Please try again.';
+    docsLoading.value = false;
+    docsLoaded.value = true;
+    return;
+  }
+
   requiredDocs.value = reqRes.data?.data ?? [];
   uploadedDocs.value = upRes.data?.data ?? [];
 
@@ -298,6 +327,7 @@ const load = async () => {
     selectedGroupId.value = requirementGroups.value.find((group) => group.document_count > 0)?.id ?? null;
   }
   docsLoading.value = false;
+  docsLoaded.value = true;
 };
 
 const handleFileChange = async (event, documentId, locality) => {
