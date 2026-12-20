@@ -1,7 +1,7 @@
 <template>
   <main class="bg-[#f5faf7] px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
     <section class="mx-auto grid w-full max-w-6xl overflow-hidden border border-[#cfe1d9] bg-base-100 shadow-xl shadow-[#263b70]/8 lg:grid-cols-[0.72fr_1.28fr]">
-      <aside class="relative overflow-hidden bg-[#087443] px-6 py-8 text-white sm:px-9 lg:flex lg:flex-col lg:justify-between lg:px-10 lg:py-12">
+      <aside class="relative hidden overflow-hidden bg-[#087443] px-6 py-8 text-white sm:px-9 lg:flex lg:flex-col lg:justify-between lg:px-10 lg:py-12">
         <div class="pointer-events-none absolute -right-14 -top-14 opacity-10" aria-hidden="true">
           <Icon name="lucide:landmark" class="h-56 w-56" />
         </div>
