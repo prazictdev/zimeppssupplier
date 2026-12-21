@@ -451,6 +451,18 @@
           />
         </fieldset>
         <fieldset class="fieldset mt-2">
+          <legend class="fieldset-legend">Settlement currency</legend>
+          <select v-model.number="applyForm.currency_id" class="select select-bordered w-full" :disabled="bidderType === 'FOREIGN'">
+            <option :value="null">Select currency...</option>
+            <option v-for="currency in settlementCurrencies" :key="currency.id" :value="currency.id">
+              {{ currency.code }} — {{ currency.name }} ({{ currency.code }} {{ formatAmount(currency.unit_fee) }} per licence)
+            </option>
+          </select>
+          <p v-if="bidderType === 'DOMESTIC'" class="mt-1 text-xs text-base-content/55">Zimbabwean companies may choose any currency with an active submission-key fee.</p>
+          <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-warning"><Icon name="lucide:lock-keyhole" class="h-3.5 w-3.5" /> Foreign companies must settle submission-key invoices in USD.</p>
+          <p v-if="!settlementCurrencies.length" class="mt-1 text-xs text-error">No submission-key fee currency is currently configured for your company type.</p>
+        </fieldset>
+        <fieldset class="fieldset mt-2">
           <legend class="fieldset-legend">Notes (optional)</legend>
           <textarea v-model="applyForm.notes" rows="2" class="textarea textarea-bordered w-full" />
         </fieldset>
@@ -462,7 +474,7 @@
           <button class="btn" @click="closeApply">Cancel</button>
           <button
             class="btn btn-primary"
-            :disabled="busy || !applyForm.quantity || applyForm.quantity < 1"
+            :disabled="busy || !applyForm.quantity || applyForm.quantity < 1 || !applyForm.currency_id"
             @click="confirmApply"
           >
             <span v-if="busy" class="loading loading-spinner loading-sm" />
@@ -598,12 +610,13 @@ const returnPath = computed(() => {
 const keys = ref([]);
 const revokedForMe = ref([]);
 const bidderType = ref(null);
+const settlementCurrencies = ref([]);
 const loading = ref(false);
 const busy = ref(false);
 const eligibleUsers = ref([]);
 
 const activeKey = ref(null);
-const applyForm = reactive({ quantity: 1, notes: '' });
+const applyForm = reactive({ quantity: 1, currency_id: null, notes: '' });
 const assignForm = reactive({ user_id: null, notes: '' });
 const assignMode = ref('self');
 const revokeForm = reactive({ reason: '' });
@@ -629,6 +642,7 @@ const fetchAll = async () => {
     keys.value = payload.keys ?? [];
     revokedForMe.value = payload.revoked_for_me ?? [];
     bidderType.value = payload.bidder_type ?? null;
+    settlementCurrencies.value = payload.settlement_currencies ?? [];
   }
   loading.value = false;
 };
@@ -839,6 +853,7 @@ const downloadBrowserRecoveryCode = () => {
 
 const openApply = () => {
   applyForm.quantity = 1;
+  applyForm.currency_id = settlementCurrencies.value[0]?.id ?? null;
   applyForm.notes = '';
   applyError.value = '';
   document.getElementById('apply_submission_key_modal').showModal();
@@ -847,9 +862,9 @@ const closeApply = () => document.getElementById('apply_submission_key_modal').c
 
 const confirmApply = async () => {
   applyError.value = '';
-  if (!applyForm.quantity || applyForm.quantity < 1) return;
+  if (!applyForm.quantity || applyForm.quantity < 1 || !applyForm.currency_id) return;
   busy.value = true;
-  const { ok, data, error } = await helper.apply({ quantity: applyForm.quantity, notes: applyForm.notes || null });
+  const { ok, data, error } = await helper.apply({ quantity: applyForm.quantity, currency_id: applyForm.currency_id, notes: applyForm.notes || null });
   busy.value = false;
   if (!ok) {
     applyError.value = error;
