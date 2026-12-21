@@ -57,10 +57,21 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 gap-3 rounded-lg border border-base-200 bg-base-200/40 px-4 py-3 sm:grid-cols-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-base-content/45">Registration session</p>
+            <p class="mt-1 font-semibold text-base-content">{{ registrationSessionSummary }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wide text-base-content/45">Base fee currency</p>
+            <p class="mt-1 font-semibold text-base-content">{{ baseCurrencyCode }}</p>
+          </div>
+        </div>
+
         <!-- Exchange rate notice -->
         <div v-if="invoice && invoice.exchangerate != 1" class="flex items-center gap-2 rounded-lg border border-amber-400 bg-amber-500 px-4 py-2.5 text-sm text-white">
           <Icon name="lucide:arrow-right-left" class="h-4 w-4 shrink-0" />
-          <span>Exchange rate applied: <strong>1 ZIG = {{ invoice.exchangerate }} {{ invoice.currency?.code }}</strong></span>
+          <span>Exchange rate applied: <strong>1 {{ baseCurrencyCode }} = {{ invoice.exchangerate }} {{ invoice.currency?.code }}</strong></span>
         </div>
 
         <div class="divider my-0" />
@@ -74,7 +85,7 @@
               <tr class="text-xs text-base-content/40 uppercase">
                 <th>#</th>
                 <th>Category</th>
-                <th class="text-right">Base Fee</th>
+                <th class="text-right">Base Fee ({{ baseCurrencyCode }})</th>
                 <th class="text-right">Amount ({{ currencyCode }})</th>
               </tr>
             </thead>
@@ -83,7 +94,7 @@
                 <td class="font-mono text-xs text-base-content/50">{{ idx + 1 }}</td>
                 <td>
                   <p class="font-medium text-base-content">{{ item.suppliercategory?.name ?? '—' }}</p>
-                  <p class="text-xs text-base-content/50">Year: {{ currentYear }}</p>
+                  <p class="text-xs text-base-content/50">{{ itemRegistrationSession(item) }}</p>
                 </td>
                 <td class="text-right text-sm text-base-content/60">{{ formatNum(item.base_fee) }}</td>
                 <td class="text-right font-semibold text-sm">{{ currencyCode }} {{ formatNum(item.amount) }}</td>
@@ -242,11 +253,29 @@ const props = defineProps({
 
 const { user } = useSanctumAuth()
 const company = computed(() => user.value?.data?.company ?? null)
-const currentYear = new Date().getFullYear()
 const { getBankPaymentIntent, saveBankPaymentIntent, cancelBankPaymentIntent } = usePayment()
 
 const invoice = computed(() => props.application.invoice ?? null)
 const currencyCode = computed(() => invoice.value?.currency?.code ?? props.application.currency?.code ?? '—')
+const baseCurrencyCode = computed(() => invoice.value?.base_currency?.code ?? invoice.value?.primary_currency?.code ?? '—')
+const invoiceSessions = computed(() => {
+  const explicitSessions = invoice.value?.registration_sessions ?? []
+  if (explicitSessions.length) return explicitSessions
+
+  const sessions = (invoice.value?.items ?? []).map(item => (
+    item.registration?.registrationsession
+      ?? item.registration_session
+      ?? (item.registration_year ? { year: item.registration_year } : null)
+  )).filter(Boolean)
+
+  return [...new Map(sessions.map(session => [session.id ?? session.year, session])).values()]
+})
+const registrationSessionSummary = computed(() => {
+  if (!invoiceSessions.value.length) return 'Not available'
+  return invoiceSessions.value
+    .map(session => session.label ?? `${session.year} registration session`)
+    .join(', ')
+})
 const bankAccounts = computed(() => invoice.value?.inventoryitem?.bankaccounttype?.bankaccounts ?? [])
 const invoiceDate = computed(() => {
   const d = invoice.value?.invoice_date
@@ -357,19 +386,28 @@ function formatNum(val) {
   return new Intl.NumberFormat('en-ZW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val ?? 0)
 }
 
+function itemRegistrationSession(item) {
+  const session = item?.registration?.registrationsession
+    ?? item?.registration_session
+    ?? (item?.registration_year ? { year: item.registration_year } : null)
+  return session?.label ?? (session?.year ? `Registration session: ${session.year}` : 'Registration session unavailable')
+}
+
 function printInvoice() {
   const inv = invoice.value
   const comp = company.value
   const cc = currencyCode.value
+  const baseCurrency = baseCurrencyCode.value
   const date = invoiceDate.value
   const accounts = bankAccounts.value
+  const sessions = registrationSessionSummary.value
 
   const lineItems = (inv?.items ?? []).map((item, idx) => `
     <tr>
       <td>${idx + 1}</td>
       <td>
         <strong>${item.suppliercategory?.name ?? '—'}</strong>
-        <br><span style="font-size:11px;color:#888;">Year: ${currentYear}</span>
+        <br><span style="font-size:11px;color:#888;">${itemRegistrationSession(item)}</span>
       </td>
       <td style="text-align:right;">${formatNum(item.base_fee)}</td>
       <td style="text-align:right;"><strong>${cc} ${formatNum(item.amount)}</strong></td>
@@ -386,7 +424,7 @@ function printInvoice() {
 
   const exchangeNotice = inv?.exchangerate != 1
     ? `<div style="background:#f59e0b;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;">
-        Exchange rate applied: <strong>1 ZIG = ${inv.exchangerate} ${inv.currency?.code}</strong>
+        Exchange rate applied: <strong>1 ${baseCurrency} = ${inv.exchangerate} ${inv.currency?.code}</strong>
        </div>`
     : ''
 
@@ -416,6 +454,8 @@ function printInvoice() {
     .billing { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px; }
     .billing p { margin: 1px 0; font-size: 13px; color: #374151; }
     .billing strong { color: #111; }
+    .invoice-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+    .invoice-meta-value { color: #111827; font-weight: 600; margin-top: 2px; }
     hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     thead tr { background: #f9fafb; }
@@ -467,6 +507,17 @@ function printInvoice() {
       </div>
     </div>
 
+    <div class="invoice-meta">
+      <div>
+        <div class="section-label" style="margin-bottom:0;">Registration Session</div>
+        <div class="invoice-meta-value">${sessions}</div>
+      </div>
+      <div>
+        <div class="section-label" style="margin-bottom:0;">Base Fee Currency</div>
+        <div class="invoice-meta-value">${baseCurrency}</div>
+      </div>
+    </div>
+
     ${exchangeNotice}
     <hr>
 
@@ -476,7 +527,7 @@ function printInvoice() {
         <tr>
           <th>#</th>
           <th>Category</th>
-          <th>Base Fee</th>
+          <th>Base Fee (${baseCurrency})</th>
           <th>Amount (${cc})</th>
         </tr>
       </thead>
