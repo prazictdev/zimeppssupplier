@@ -111,8 +111,8 @@
                       @click="removeInvoice(inv)"
                     >
                       <Icon v-if="deletingId === inv.id" name="lucide:loader-2" class="h-3.5 w-3.5 animate-spin" />
-                      <Icon v-else name="lucide:trash-2" class="h-3.5 w-3.5" />
-                      <span class="hidden sm:inline">Delete</span>
+                      <Icon v-else :name="inv.type === 'BID_SUBMISSION_KEY' ? 'lucide:circle-x' : 'lucide:trash-2'" class="h-3.5 w-3.5" />
+                      <span class="hidden sm:inline">{{ inv.type === 'BID_SUBMISSION_KEY' ? 'Cancel' : 'Delete' }}</span>
                     </button>
                   </div>
                 </td>
@@ -134,7 +134,7 @@
 definePageMeta({ layout: 'default' })
 useHead({ title: 'Invoices' })
 
-const { listInvoices, deleteFeeInvoice } = useSupplierLedger()
+const { listInvoices, deleteFeeInvoice, cancelSubmissionKeyInvoice } = useSupplierLedger()
 const { deleteUpgradeInvoice } = useUpgrade()
 const { refreshIdentity } = useSanctumAuth()
 const toast = useToast()
@@ -178,7 +178,6 @@ function countByStatus(status) {
   return invoices.value.filter(i => i.status === status).length
 }
 
-// Only pending tender-fee invoices (bid security / administration fee) can be deleted.
 function isFeeInvoice(inv) {
   return ['BID_SECURITY', 'TENDER_ADMIN_FEE'].includes(inv.type)
 }
@@ -186,27 +185,34 @@ function isFeeInvoice(inv) {
 function canDeleteInvoice(inv) {
   if (inv.status !== 'PENDING' || inv.latest_transaction) return false
 
-  return isFeeInvoice(inv) || inv.type === 'UPGRADE'
+  return isFeeInvoice(inv) || ['UPGRADE', 'BID_SUBMISSION_KEY'].includes(inv.type)
 }
 
 async function removeInvoice(inv) {
+  const isSubmissionKey = inv.type === 'BID_SUBMISSION_KEY'
   const description = inv.type === 'UPGRADE'
     ? 'Your locked registrations will be unlocked and you can start the upgrade again.'
-    : 'You can generate it again from the desktop app.'
-  if (!confirm(`Delete pending invoice ${inv.invoice_number}? ${description}`)) return
+    : isSubmissionKey
+      ? 'The unused submission-key licences will be cancelled. You can purchase them again later.'
+      : 'You can generate it again from the desktop app.'
+  const action = isSubmissionKey ? 'Cancel' : 'Delete'
+  if (!confirm(`${action} pending invoice ${inv.invoice_number}? ${description}`)) return
   deletingId.value = inv.id
   const result = inv.type === 'UPGRADE'
     ? await deleteUpgradeInvoice(inv.uuid)
-    : await deleteFeeInvoice(inv.id)
+    : isSubmissionKey
+      ? await cancelSubmissionKeyInvoice(inv.uuid)
+      : await deleteFeeInvoice(inv.id)
   const ok = inv.type === 'UPGRADE' ? result?.status === true : result.ok
   const error = result?.message ?? result?.error
   deletingId.value = null
   if (ok) {
-    invoices.value = invoices.value.filter(i => i.id !== inv.id)
+    if (isSubmissionKey) await reload()
+    else invoices.value = invoices.value.filter(i => i.id !== inv.id)
     await refreshIdentity()
     toast.success({
-      title: 'Invoice deleted',
-      message: 'The pending invoice has been removed.',
+      title: isSubmissionKey ? 'Purchase cancelled' : 'Invoice deleted',
+      message: isSubmissionKey ? 'The pending submission-key purchase was cancelled.' : 'The pending invoice has been removed.',
       position: 'topRight',
       layout: 2,
     })
@@ -233,7 +239,7 @@ function formatAmount(val) {
 }
 
 function statusLabel(s) {
-  return ({ PENDING: 'Pending', AWAITING: 'Awaiting', PAID: 'Paid', VOID: 'Void' })[s] ?? s ?? '—'
+  return ({ PENDING: 'Pending', AWAITING: 'Awaiting', PAID: 'Paid', CANCELLED: 'Cancelled', VOID: 'Void' })[s] ?? s ?? '—'
 }
 
 function statusBadge(s) {
@@ -241,6 +247,7 @@ function statusBadge(s) {
     PENDING:  'bg-yellow-100 text-yellow-700 border-yellow-300',
     AWAITING: 'bg-blue-100 text-blue-700 border-blue-300',
     PAID:     'bg-green-100 text-green-700 border-green-300',
+    CANCELLED: 'bg-red-100 text-red-700 border-red-300',
     VOID:     'bg-base-200 text-base-content/60 border-base-300',
   })[s] ?? 'bg-base-200 text-base-content/50'
 }

@@ -50,11 +50,21 @@ export const useSupplierLedger = () => {
     }
   }
 
+  const cancelSubmissionKeyInvoice = async (invoiceUuid) => {
+    try {
+      const data = await client(`/api/supplier/v1/me/submission-keys/invoice/${invoiceUuid}`, { method: 'DELETE' })
+      return { ok: true, data, error: null }
+    } catch (err) {
+      return { ok: false, data: null, error: extractError(err, 'Failed to cancel the submission-key invoice.') }
+    }
+  }
+
   return {
     listInvoices,
     listBankTransactions,
     listOnlineTransactions,
     getStatement,
     deleteFeeInvoice,
+    cancelSubmissionKeyInvoice,
   }
 }
