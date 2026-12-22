@@ -15,7 +15,7 @@
           </div>
           <div class="grid w-full gap-2 sm:flex sm:w-auto sm:shrink-0">
             <NuxtLink v-if="returnPath" :to="returnPath" class="btn btn-outline btn-sm"><Icon name="lucide:arrow-left" class="h-4 w-4" /> Return to response</NuxtLink>
-            <button v-if="canManage" class="btn btn-primary btn-sm" @click="openApply"><Icon name="lucide:plus" class="h-4 w-4" /> Buy licences</button>
+            <button v-if="canManage" class="btn btn-primary btn-sm" :disabled="loading" @click="openApply"><Icon name="lucide:plus" class="h-4 w-4" /> Buy licences</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 border-t border-base-200 pt-4 text-xs text-base-content/55">
@@ -458,10 +458,24 @@
               {{ currency.code }} — {{ currency.name }} ({{ currency.code }} {{ formatAmount(currency.unit_fee) }} per licence)
             </option>
           </select>
-          <p v-if="bidderType === 'DOMESTIC'" class="mt-1 text-xs text-base-content/55">Zimbabwean companies may choose any currency with an active submission-key fee.</p>
-          <p v-else class="mt-1 flex items-center gap-1.5 text-xs text-warning"><Icon name="lucide:lock-keyhole" class="h-3.5 w-3.5" /> Foreign companies must settle submission-key invoices in USD.</p>
-          <p v-if="!settlementCurrencies.length" class="mt-1 text-xs text-error">No submission-key fee currency is currently configured for your company type.</p>
+          <p v-if="loading" class="mt-1 text-xs" role="status">Updating prices…</p>
+          <p v-else-if="!settlementCurrencies.length" class="mt-1 text-xs text-error">
+            No licence prices are available for your company.
+            <button type="button" class="link" :disabled="busy" @click="fetchAll">Refresh prices</button>
+          </p>
+          <p v-else-if="bidderType === 'FOREIGN'" class="mt-1 flex items-center gap-1.5 text-xs text-warning"><Icon name="lucide:lock-keyhole" class="h-3.5 w-3.5" /> Foreign companies must settle submission-key invoices in USD.</p>
+          <p v-else-if="zigQuote" class="mt-1 text-xs text-base-content/70">
+            PRAZ CRM exchange rate · 1 USD = {{ zigQuote.exchange_rate }} ZiG
+          </p>
+          <p v-else-if="bidderType === 'DOMESTIC'" class="mt-1 text-xs">
+            ZiG pricing is currently unavailable.
+            <button type="button" class="link" :disabled="busy" @click="fetchAll">Refresh prices</button>
+          </p>
         </fieldset>
+        <p v-if="selectedQuote && validQuantity" class="mt-3 flex justify-between text-sm font-semibold" aria-live="polite">
+          <span>Invoice total</span>
+          <span>{{ selectedQuote.code }} {{ formatAmount(selectedQuote.unit_fee * applyForm.quantity) }}</span>
+        </p>
         <fieldset class="fieldset mt-2">
           <legend class="fieldset-legend">Notes (optional)</legend>
           <textarea v-model="applyForm.notes" rows="2" class="textarea textarea-bordered w-full" />
@@ -474,7 +488,7 @@
           <button class="btn" @click="closeApply">Cancel</button>
           <button
             class="btn btn-primary"
-            :disabled="busy || !applyForm.quantity || applyForm.quantity < 1 || !applyForm.currency_id"
+            :disabled="busy || loading || !validQuantity || !selectedQuote"
             @click="confirmApply"
           >
             <span v-if="busy" class="loading loading-spinner loading-sm" />
@@ -617,6 +631,11 @@ const eligibleUsers = ref([]);
 
 const activeKey = ref(null);
 const applyForm = reactive({ quantity: 1, currency_id: null, notes: '' });
+const validQuantity = computed(() => Number.isInteger(applyForm.quantity) && applyForm.quantity >= 1 && applyForm.quantity <= 100);
+const selectedQuote = computed(() => settlementCurrencies.value.find((currency) => currency.id === applyForm.currency_id));
+const zigQuote = computed(() => settlementCurrencies.value.find((currency) =>
+  ['ZIG', 'ZWG'].includes(currency.code.toUpperCase()) && currency.exchange_rate > 0,
+));
 const assignForm = reactive({ user_id: null, notes: '' });
 const assignMode = ref('self');
 const revokeForm = reactive({ reason: '' });
@@ -643,6 +662,11 @@ const fetchAll = async () => {
     revokedForMe.value = payload.revoked_for_me ?? [];
     bidderType.value = payload.bidder_type ?? null;
     settlementCurrencies.value = payload.settlement_currencies ?? [];
+    if (bidderType.value === 'FOREIGN') applyForm.currency_id = settlementCurrencies.value[0]?.id ?? null;
+    else if (!selectedQuote.value) applyForm.currency_id = null;
+  } else {
+    settlementCurrencies.value = [];
+    applyForm.currency_id = null;
   }
   loading.value = false;
 };
@@ -862,14 +886,21 @@ const closeApply = () => document.getElementById('apply_submission_key_modal').c
 
 const confirmApply = async () => {
   applyError.value = '';
-  if (!applyForm.quantity || applyForm.quantity < 1 || !applyForm.currency_id) return;
+  if (busy.value || loading.value || !validQuantity.value || !selectedQuote.value) return;
   busy.value = true;
-  const { ok, data, error } = await helper.apply({ quantity: applyForm.quantity, currency_id: applyForm.currency_id, notes: applyForm.notes || null });
-  busy.value = false;
+  const { ok, data, error } = await helper.apply({
+    quantity: applyForm.quantity,
+    currency_id: selectedQuote.value.id,
+    quoted_unit_fee: selectedQuote.value.unit_fee,
+    notes: applyForm.notes || null,
+  });
   if (!ok) {
     applyError.value = error;
+    await fetchAll();
+    busy.value = false;
     return;
   }
+  busy.value = false;
   closeApply();
   await fetchAll();
   // Route the user straight to the invoice so they can pay.
