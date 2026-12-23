@@ -138,7 +138,7 @@
         <div class="border-b border-base-200 px-5 py-4">
           <p class="font-semibold">{{ selectedBankTypeLabel }} details</p>
           <p class="mt-1 text-xs text-base-content/50">
-            Supply the exact information shown by your bank so EGP can automatically find and claim the transaction through PRAZ CRM.
+            Automatic matching starts once you submit your bank payment details and proof of payment. Use the exact information shown by your bank.
           </p>
         </div>
 

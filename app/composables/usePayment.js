@@ -27,10 +27,6 @@ export default function usePayment() {
   const payWallet = (invoiceId) =>
     paymentStore.payWallet(invoiceId)
 
-  const getBankPaymentIntent = (invoiceId) => paymentStore.fetchBankPaymentIntent(invoiceId)
-  const saveBankPaymentIntent = (invoiceId, payload) => paymentStore.saveBankPaymentIntent(invoiceId, payload)
-  const cancelBankPaymentIntent = (invoiceId) => paymentStore.cancelBankPaymentIntent(invoiceId)
-
   const getTransactionStatus = (invoiceId, paymentReference) =>
     paymentStore.fetchTransactionStatus(invoiceId, paymentReference)
 
@@ -57,9 +53,6 @@ export default function usePayment() {
     payRtgs,
     payZipit,
     payWallet,
-    getBankPaymentIntent,
-    saveBankPaymentIntent,
-    cancelBankPaymentIntent,
     getTransactionStatus,
     listTransactions,
     getVerificationFindings,

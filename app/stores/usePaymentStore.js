@@ -140,39 +140,6 @@ export const usePaymentStore = defineStore('payment', () => {
     }
   }
 
-  async function fetchBankPaymentIntent(invoiceId) {
-    const client = useSupplierClient()
-    try {
-      const response = await client(`/api/supplier/v1/payment/invoices/${invoiceId}/bank-intent`, { method: 'GET' })
-      return { status: true, data: response?.data ?? null, message: response?.message }
-    } catch (err) {
-      if (err?.statusCode === 404 || err?.response?.status === 404) return { status: true, data: null }
-      return { status: false, data: null, message: err?.data?.message ?? 'Failed to load bank payment monitoring.' }
-    }
-  }
-
-  async function saveBankPaymentIntent(invoiceId, payload) {
-    const client = useSupplierClient()
-    try {
-      const response = await client(`/api/supplier/v1/payment/invoices/${invoiceId}/bank-intent`, {
-        method: 'POST',
-        body: payload,
-      })
-      return { status: true, data: response?.data ?? null, message: response?.message }
-    } catch (err) {
-      return { status: false, data: null, message: err?.data?.message ?? 'Failed to schedule bank payment monitoring.' }
-    }
-  }
-
-  async function cancelBankPaymentIntent(invoiceId) {
-    const client = useSupplierClient()
-    try {
-      const response = await client(`/api/supplier/v1/payment/invoices/${invoiceId}/bank-intent`, { method: 'DELETE' })
-      return { status: true, data: response?.data ?? null, message: response?.message }
-    } catch (err) {
-      return { status: false, data: null, message: err?.data?.message ?? 'Failed to cancel bank payment monitoring.' }
-    }
-  }
 
   async function fetchTransactionStatus(invoiceId, paymentReference = null) {
     const client = useSupplierClient()
@@ -251,9 +218,6 @@ export const usePaymentStore = defineStore('payment', () => {
     payRtgs,
     payZipit,
     payWallet,
-    fetchBankPaymentIntent,
-    saveBankPaymentIntent,
-    cancelBankPaymentIntent,
     fetchTransactionStatus,
     fetchTransactions,
     fetchVerificationFindings,
