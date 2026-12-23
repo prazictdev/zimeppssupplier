@@ -347,7 +347,7 @@ async function handlePayment() {
 
     if (p.channel === 'online') {
       const returnUrl = `${window.location.origin}/invoice/settle/${invoice.value.uuid}`;
-      res = await initiateOnline(invoiceId, p.method, returnUrl);
+      res = await initiateOnline(invoiceId, p.methodUuid, returnUrl);
       if (res?.status && res?.data?.settled) {
         toast.success({
           title: 'Invoice already settled',

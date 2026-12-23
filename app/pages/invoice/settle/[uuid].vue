@@ -388,7 +388,7 @@ async function handlePayment() {
 
       const returnUrl = `${window.location.origin}/invoice/settle/${route.params.uuid}`
 
-      res = await initiateOnline(invoiceId, p.method, returnUrl)
+      res = await initiateOnline(invoiceId, p.methodUuid, returnUrl)
 
       if (res?.status && res?.data?.settled) {
         await showSuccessThenReturn(

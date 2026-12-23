@@ -4,9 +4,10 @@ export default function usePayment() {
   const paymentStore = usePaymentStore()
 
   const getChannels = () => paymentStore.fetchChannels()
+  const getOnlineMethods = () => paymentStore.fetchOnlineMethods()
 
-  const initiateOnline = (invoiceId, methodOrReturnUrl, returnUrl) =>
-    paymentStore.initiateOnline(invoiceId, methodOrReturnUrl, returnUrl)
+  const initiateOnline = (invoiceId, paymentMethodUuid, returnUrl) =>
+    paymentStore.initiateOnline(invoiceId, paymentMethodUuid, returnUrl)
 
   const initiatePaynow = (invoiceData) =>
     paymentStore.initiatePaynow(invoiceData)
@@ -43,10 +44,12 @@ export default function usePayment() {
 
   return {
     channels: computed(() => paymentStore.channels),
+    onlineMethods: computed(() => paymentStore.onlineMethods),
     pending: computed(() => paymentStore.pending),
     transactionStatus: computed(() => paymentStore.transactionStatus),
     verificationFindings: computed(() => paymentStore.verificationFindings),
     getChannels,
+    getOnlineMethods,
     initiateOnline,
     initiatePaynow,
     verifyPaynow,

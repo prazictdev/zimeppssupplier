@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 
 export const usePaymentStore = defineStore('payment', () => {
   const channels = ref([])
+  const onlineMethods = ref([])
   const pending = ref(false)
   const error = ref(null)
   const transactionStatus = ref(null)
@@ -39,16 +40,29 @@ export const usePaymentStore = defineStore('payment', () => {
     return inFlight
   }
 
-  async function initiateOnline(invoiceId, methodOrReturnUrl = null, returnUrl = null) {
+  async function fetchOnlineMethods(force = false) {
+    if (!force && onlineMethods.value.length > 0) return onlineMethods.value
+
     const client = useSupplierClient()
-    // Registration Step 4 no longer asks the customer to select a gateway.
-    // Keep the former three-argument shape working for the other invoice
-    // screens while the API uses its configured online method.
-    const callbackUrl = returnUrl ?? methodOrReturnUrl
+    try {
+      const response = await client('/api/supplier/v1/payment/online-methods', { method: 'GET' })
+      onlineMethods.value = response?.data ?? []
+    } catch {
+      onlineMethods.value = []
+    }
+
+    return onlineMethods.value
+  }
+
+  async function initiateOnline(invoiceId, paymentMethodUuid = null, returnUrl = null) {
+    const client = useSupplierClient()
     try {
       return await client(`/api/supplier/v1/payment/invoices/${invoiceId}/online`, {
         method: 'POST',
-        body: { ...(callbackUrl ? { return_url: callbackUrl } : {}) },
+        body: {
+          ...(paymentMethodUuid ? { payment_method_uuid: paymentMethodUuid } : {}),
+          ...(returnUrl ? { return_url: returnUrl } : {}),
+        },
       })
     } catch (err) {
       return { status: false, message: err?.data?.message ?? 'Failed to initiate payment.' }
@@ -223,11 +237,13 @@ export const usePaymentStore = defineStore('payment', () => {
 
   return {
     channels,
+    onlineMethods,
     pending,
     error,
     transactionStatus,
     verificationFindings,
     fetchChannels,
+    fetchOnlineMethods,
     initiateOnline,
     initiatePaynow,
     verifyPaynow,

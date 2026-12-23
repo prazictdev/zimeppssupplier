@@ -475,7 +475,7 @@ async function handleSubmit() {
 
     if (p.channel === 'online') {
       const returnUrl = `${window.location.origin}/suppliernewapplication`
-      res = await initiateOnline(invoiceId, returnUrl)
+      res = await initiateOnline(invoiceId, p.methodUuid, returnUrl)
 
       if (!res?.status) {
         toast.error({

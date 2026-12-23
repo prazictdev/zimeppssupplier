@@ -37,13 +37,71 @@
       </label>
     </div>
 
-    <div v-if="selectedOption === 'online'" class="flex gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-4 text-sm text-primary">
-      <Icon name="lucide:external-link" class="mt-0.5 h-4 w-4 shrink-0" />
-      <span>
-        Continue to initiate <strong>{{ currencyCode }} {{ formatNum(invoice?.total) }}</strong> through PRAZ CRM.
-        You will be redirected only when PRAZ CRM returns a successful response containing a redirect URL.
-      </span>
-    </div>
+    <template v-if="selectedOption === 'online'">
+      <div>
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <p class="text-sm font-semibold">Select an online payment provider</p>
+          <span class="text-xs text-base-content/50">Required</span>
+        </div>
+
+        <div v-if="onlineMethodsLoading" class="flex items-center gap-3 rounded-xl border border-base-300 px-4 py-5">
+          <span class="loading loading-spinner loading-sm text-primary" />
+          <span class="text-sm text-base-content/60">Loading available providers…</span>
+        </div>
+
+        <div v-else-if="onlineMethods.length === 0" class="alert alert-warning">
+          <Icon name="lucide:triangle-alert" class="h-5 w-5" />
+          <span>No online payment providers are currently available.</span>
+        </div>
+
+        <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label
+            v-for="method in onlineMethods"
+            :key="method.uuid"
+            class="relative flex cursor-pointer flex-col gap-3 rounded-xl border-2 px-4 py-5 text-left transition-all"
+            :class="selectedOnlineMethod?.uuid === method.uuid
+              ? 'border-primary bg-primary/5 shadow-sm'
+              : 'border-base-300 bg-base-100 hover:border-primary/50'"
+          >
+            <span class="flex items-center gap-3 pr-8">
+              <span class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary text-sm font-bold text-primary-content">
+                <img v-if="method.logo" :src="method.logo" :alt="method.name" class="h-full w-full object-contain" />
+                <span v-else>{{ providerInitials(method.name) }}</span>
+              </span>
+              <span>
+                <span class="block font-bold">{{ method.name }}</span>
+                <span v-if="method.description" class="mt-0.5 block text-xs leading-4 text-base-content/55">{{ method.description }}</span>
+              </span>
+            </span>
+
+            <span v-if="method.supported_methods?.length" class="flex flex-wrap gap-1.5">
+              <span v-for="supported in method.supported_methods" :key="supported" class="badge badge-sm badge-ghost">
+                {{ supported }}
+              </span>
+            </span>
+
+            <span v-if="method.fee_notice" class="text-xs text-warning">{{ method.fee_notice }}</span>
+
+            <input
+              :checked="selectedOnlineMethod?.uuid === method.uuid"
+              type="radio"
+              name="registration-online-payment-method"
+              class="radio radio-primary radio-sm absolute right-4 top-5"
+              :aria-label="method.name"
+              @change="selectOnlineMethod(method)"
+            >
+          </label>
+        </div>
+      </div>
+
+      <div v-if="selectedOnlineMethod" class="flex gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-4 text-sm text-primary">
+        <Icon name="lucide:external-link" class="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          Continue to pay <strong>{{ currencyCode }} {{ formatNum(invoice?.total) }}</strong> using
+          <strong>{{ selectedOnlineMethod.name }}</strong>. You will be redirected to its secure checkout page.
+        </span>
+      </div>
+    </template>
 
     <template v-if="selectedOption === 'bank'">
       <div>
@@ -195,6 +253,9 @@ const currencyCode = computed(() => invoice.value?.currency?.code ?? props.appli
 const today = new Date().toISOString().split('T')[0]
 const selectedOption = ref(null)
 const selectedBankType = ref(null)
+const selectedOnlineMethod = ref(null)
+const onlineMethodsLoading = ref(false)
+const { onlineMethods, getOnlineMethods } = usePayment()
 
 const selectedBankTypeLabel = computed(() =>
   supplierRegistrationBankTypes.find(type => type.id === selectedBankType.value)?.name ?? '',
@@ -218,10 +279,22 @@ const emptyForm = () => ({
 })
 const form = reactive(emptyForm())
 
-function selectOption(option) {
+async function selectOption(option) {
   selectedOption.value = option
   selectedBankType.value = null
+  selectedOnlineMethod.value = null
   resetForm()
+  emitPayment()
+
+  if (option === 'online' && onlineMethods.value.length === 0) {
+    onlineMethodsLoading.value = true
+    await getOnlineMethods()
+    onlineMethodsLoading.value = false
+  }
+}
+
+function selectOnlineMethod(method) {
+  selectedOnlineMethod.value = method
   emitPayment()
 }
 
@@ -280,7 +353,14 @@ watch([selectedOption, selectedBankType, form, proofKey], emitPayment, { deep: t
 
 function emitPayment() {
   if (selectedOption.value === 'online') {
-    return emit('payment', { channel: 'online' })
+    if (!selectedOnlineMethod.value) return emit('payment', null)
+
+    return emit('payment', {
+      channel: 'online',
+      methodUuid: selectedOnlineMethod.value.uuid,
+      methodCode: selectedOnlineMethod.value.code,
+      methodName: selectedOnlineMethod.value.name,
+    })
   }
   if (selectedOption.value !== 'bank' || !selectedBankType.value) {
     return emit('payment', null)
@@ -292,6 +372,15 @@ function emitPayment() {
     ...form,
     proofKey: proofKey.value,
   })
+}
+
+function providerInitials(name) {
+  return String(name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase())
+    .join('') || 'OP'
 }
 
 function formatNum(value) {
