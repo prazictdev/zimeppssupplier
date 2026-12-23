@@ -8,7 +8,7 @@
             <Icon name="lucide:credit-card" class="h-6 w-6" />
             Online Payments
           </h1>
-          <p class="mt-1 text-green-100 text-sm">All Paynow online payment transactions for your organisation.</p>
+          <p class="mt-1 text-green-100 text-sm">Online payment attempts recorded locally for your organisation.</p>
         </div>
         <NuxtLink to="/dashboard" class="btn btn-sm bg-white/15 text-white hover:bg-white/25 border-0 gap-1.5">
           <Icon name="lucide:arrow-left" class="h-4 w-4" />
@@ -20,7 +20,7 @@
     <!-- Counters -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <LedgerCounter label="Total" :value="transactions.length" tone="base" />
-      <LedgerCounter label="Pending" :value="countByStatus('PENDING')" tone="yellow" />
+      <LedgerCounter label="Pending" :value="countByStatuses(['INITIATING', 'PENDING'])" tone="yellow" />
       <LedgerCounter label="Successful" :value="countByStatus('PAID')" tone="green" />
       <LedgerCounter label="Failed" :value="countByStatus('CANCELLED') + countByStatus('FAILED')" tone="red" />
     </div>
@@ -79,8 +79,15 @@
                 </td>
                 <td><span class="badge badge-sm" :class="statusBadge(t.status)">{{ statusLabel(t.status) }}</span></td>
                 <td class="text-right">
-                  <a v-if="t.pollurl" :href="t.pollurl" target="_blank" rel="noopener" class="btn btn-xs btn-ghost gap-1" title="Open poll URL">
-                    <Icon name="lucide:external-link" class="h-3.5 w-3.5" />
+                  <a
+                    v-if="t.can_retry && t.retry_url"
+                    :href="t.retry_url"
+                    rel="noopener"
+                    class="btn btn-xs btn-warning gap-1 whitespace-nowrap"
+                    title="Resume this pending payment"
+                  >
+                    <Icon name="lucide:refresh-cw" class="h-3.5 w-3.5" />
+                    Retry payment
                   </a>
                 </td>
               </tr>
@@ -111,8 +118,9 @@ const filter = ref('all')
 
 const tabs = [
   { key: 'all', label: 'All' },
-  { key: 'PENDING', label: 'Pending' },
+  { key: 'PENDING', label: 'Pending', statuses: ['INITIATING', 'PENDING'] },
   { key: 'PAID', label: 'Paid' },
+  { key: 'REVIEW', label: 'Review' },
   { key: 'CANCELLED', label: 'Cancelled' },
   { key: 'FAILED', label: 'Failed' },
 ]
@@ -129,7 +137,11 @@ async function reload() {
 
 const filtered = computed(() => {
   let list = transactions.value
-  if (filter.value !== 'all') list = list.filter(t => t.status === filter.value)
+  if (filter.value !== 'all') {
+    const selectedTab = tabs.find(tab => tab.key === filter.value)
+    const statuses = selectedTab?.statuses ?? [filter.value]
+    list = list.filter(t => statuses.includes(t.status))
+  }
   const term = search.value.trim().toLowerCase()
   if (term) list = list.filter(t =>
     (t.invoicenumber ?? '').toLowerCase().includes(term) ||
@@ -139,6 +151,7 @@ const filtered = computed(() => {
 })
 
 function countByStatus(s) { return transactions.value.filter(t => t.status === s).length }
+function countByStatuses(statuses) { return transactions.value.filter(t => statuses.includes(t.status)).length }
 
 function formatDateTime(d) {
   if (!d) return '—'
@@ -150,13 +163,15 @@ function formatAmount(val) {
 }
 
 function statusLabel(s) {
-  return ({ PENDING: 'Pending', PAID: 'Paid', CANCELLED: 'Cancelled', FAILED: 'Failed', SENT: 'Sent' })[s] ?? s ?? '—'
+  return ({ INITIATING: 'Initiating', PENDING: 'Pending', PAID: 'Paid', REVIEW: 'Review', CANCELLED: 'Cancelled', FAILED: 'Failed', SENT: 'Sent' })[s] ?? s ?? '—'
 }
 
 function statusBadge(s) {
   return ({
+    INITIATING:'bg-yellow-100 text-yellow-700 border-yellow-300',
     PENDING:   'bg-yellow-100 text-yellow-700 border-yellow-300',
     PAID:      'bg-green-100 text-green-700 border-green-300',
+    REVIEW:    'bg-orange-100 text-orange-700 border-orange-300',
     CANCELLED: 'bg-base-200 text-base-content/60 border-base-300',
     FAILED:    'bg-red-100 text-red-700 border-red-300',
     SENT:      'bg-blue-100 text-blue-700 border-blue-300',
