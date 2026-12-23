@@ -89,7 +89,17 @@
                 <td class="text-right">
                   <div class="flex items-center justify-end gap-1">
                     <NuxtLink
-                      v-if="inv.type === 'UPGRADE' && inv.uuid"
+                      v-if="inv.status === 'AWAITING' && inv.latest_transaction?.uuid"
+                      :to="`/payments/verification/${inv.latest_transaction.uuid}`"
+                      class="btn btn-xs btn-ghost text-primary gap-1"
+                      title="View payment verification"
+                      aria-label="View payment verification"
+                    >
+                      <Icon name="lucide:eye" class="h-3.5 w-3.5" />
+                      <span class="hidden sm:inline">View</span>
+                    </NuxtLink>
+                    <NuxtLink
+                      v-if="inv.type === 'UPGRADE' && inv.uuid && !(inv.status === 'AWAITING' && inv.latest_transaction?.uuid)"
                       :to="`/invoice/upgrade/${inv.uuid}`"
                       class="btn btn-xs btn-ghost gap-1"
                     >

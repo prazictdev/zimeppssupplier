@@ -224,6 +224,17 @@ export const usePaymentStore = defineStore('payment', () => {
     }
   }
 
+  async function cancelVerification(transactionUuid) {
+    const client = useSupplierClient()
+    try {
+      const response = await client(`/api/supplier/v1/payment/transactions/${transactionUuid}/verification`, { method: 'DELETE' })
+      verificationFindings.value = response?.data ?? null
+      return { status: true, message: response?.message, data: response?.data }
+    } catch (err) {
+      return { status: false, message: err?.data?.message ?? 'Failed to cancel bank payment verification.' }
+    }
+  }
+
   return {
     channels,
     onlineMethods,
@@ -244,5 +255,6 @@ export const usePaymentStore = defineStore('payment', () => {
     fetchTransactions,
     fetchVerificationFindings,
     submitVerificationCorrection,
+    cancelVerification,
   }
 })

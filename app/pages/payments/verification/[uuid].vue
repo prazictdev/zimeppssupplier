@@ -2,11 +2,15 @@
   <div class="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
     <!-- Back -->
-    <div>
+    <div class="flex items-center justify-between gap-2">
       <NuxtLink to="/supplierinvoices" class="inline-flex items-center gap-1.5 text-sm text-base-content/50 hover:text-base-content transition-colors">
         <Icon name="lucide:arrow-left" class="h-4 w-4" />
         Back to Invoices
       </NuxtLink>
+      <button type="button" class="btn btn-sm btn-ghost" :disabled="pending || submitting || uploading || cancelling" @click="load">
+        <Icon name="lucide:refresh-cw" class="h-4 w-4" :class="{ 'animate-spin': pending }" />
+        Refresh
+      </button>
     </div>
 
     <!-- Loading -->
@@ -44,6 +48,19 @@
         </div>
       </div>
 
+      <div v-if="findings.invoice_status === 'AWAITING'" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-base-200 bg-base-100 p-4">
+        <div>
+          <p class="text-sm font-semibold">Bank payment submission</p>
+          <p class="text-xs text-base-content/60">{{ findings.can_cancel ? 'Cancel this submission to choose a different payment method.' : findings.change_unavailable_reason }}</p>
+        </div>
+        <button v-if="findings.can_cancel" type="button" class="btn btn-error btn-outline btn-sm" :disabled="cancelling || submitting || uploading" @click="cancelPayment">
+          <span v-if="cancelling" class="loading loading-spinner loading-xs" />
+          <Icon v-else name="lucide:x-circle" class="h-4 w-4" />
+          Cancel payment submission
+        </button>
+        <p v-if="cancelError" role="alert" class="w-full text-sm text-error">{{ cancelError }}</p>
+      </div>
+
       <!-- Findings -->
       <div v-if="findings.findings?.length" class="card border border-base-200 bg-base-100">
         <div class="card-body gap-4">
@@ -61,6 +78,19 @@
           </div>
         </div>
       </div>
+
+      <details v-if="findings.recent_attempts?.length" class="collapse collapse-arrow border border-base-200 bg-base-100 rounded-xl">
+        <summary class="collapse-title text-sm font-semibold">Recent automatic matching attempts</summary>
+        <div class="collapse-content space-y-3">
+          <div v-for="attempt in findings.recent_attempts" :key="attempt.id" class="border-b border-base-200 pb-3 last:border-0 last:pb-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-medium">Attempt {{ attempt.attempt }} · {{ humanise(attempt.result).toLowerCase() }}</p>
+              <span class="text-xs text-base-content/50">{{ formatDateTime(attempt.checked_at) }}</span>
+            </div>
+            <p class="mt-1 text-sm text-base-content/65">{{ attempt.comment }}</p>
+          </div>
+        </div>
+      </details>
 
       <!-- What we searched with -->
       <div class="card border border-base-200 bg-base-100">
@@ -143,6 +173,21 @@
           </button>
 
           <form v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4" @submit.prevent="submit">
+            <label v-if="showsField('source_bank')" class="form-control w-full">
+              <span class="label-text text-xs text-base-content/50 mb-1">Source bank</span>
+              <input v-model.trim="form.source_bank" type="text" maxlength="255" class="input input-bordered input-sm w-full">
+            </label>
+
+            <label v-if="showsField('account_name')" class="form-control w-full">
+              <span class="label-text text-xs text-base-content/50 mb-1">Payer account name</span>
+              <input v-model.trim="form.account_name" type="text" maxlength="255" class="input input-bordered input-sm w-full">
+            </label>
+
+            <label v-if="showsField('account_number')" class="form-control w-full">
+              <span class="label-text text-xs text-base-content/50 mb-1">Payer account number</span>
+              <input v-model.trim="form.account_number" type="text" maxlength="100" class="input input-bordered input-sm w-full">
+            </label>
+
             <label v-if="showsField('source_reference')" class="form-control w-full">
               <span class="label-text text-xs text-base-content/50 mb-1">Bank reference</span>
               <input v-model.trim="form.source_reference" type="text" maxlength="255" class="input input-bordered input-sm w-full font-mono" placeholder="As shown on your bank confirmation">
@@ -181,7 +226,7 @@
             </label>
 
             <div class="sm:col-span-2 flex items-center gap-3">
-              <button type="submit" class="btn btn-primary btn-sm" :disabled="submitting || uploading">
+              <button type="submit" class="btn btn-primary btn-sm" :disabled="submitting || uploading || cancelling">
                 <span v-if="submitting" class="loading loading-spinner loading-xs" />
                 Resubmit for verification
               </button>
@@ -192,7 +237,7 @@
       </div>
 
       <!-- Exhausted allowance -->
-      <div v-else-if="findings.status === 'MATCH_FAILED'" class="rounded-xl border border-base-200 bg-base-100 px-5 py-4">
+      <div v-else-if="findings.status === 'MATCH_FAILED' && findings.corrections_remaining === 0" class="rounded-xl border border-base-200 bg-base-100 px-5 py-4">
         <p class="text-sm text-base-content/60">
           You have used all {{ findings.corrections_used }} correction attempts for this payment.
           Please contact PRAZ support for manual verification.
@@ -226,7 +271,7 @@ useHead({ title: 'Payment Verification' })
 
 const route = useRoute()
 const toast = useToast()
-const { getVerificationFindings, submitCorrection } = usePayment()
+const { getVerificationFindings, submitCorrection, cancelVerification } = usePayment()
 const { presignAndUpload } = useS3Upload()
 
 const findings = ref(null)
@@ -235,10 +280,16 @@ const submitting = ref(false)
 const uploading = ref(false)
 const showAllFields = ref(false)
 const errorMessage = ref('')
+const cancelling = ref(false)
+const cancelError = ref('')
+const originalForm = ref({})
 
 const today = new Date().toISOString().slice(0, 10)
 
 const form = reactive({
+  source_bank: '',
+  account_name: '',
+  account_number: '',
   source_reference: '',
   stan_code: '',
   payment_date: '',
@@ -272,6 +323,16 @@ const banner = computed(() => {
       titleColor: 'text-warning',
     }
   }
+  if (status === 'CANCELLED') {
+    return {
+      title: 'Bank payment cancelled',
+      wrapper: 'border border-base-200 bg-base-100',
+      iconWrapper: 'bg-base-200',
+      icon: 'lucide:x-circle',
+      iconColor: 'text-base-content/60',
+      titleColor: 'text-base-content',
+    }
+  }
   return {
     title: 'We could not verify your payment',
     wrapper: 'border border-error/40 bg-error/5',
@@ -285,6 +346,9 @@ const banner = computed(() => {
 const submittedRows = computed(() => {
   const values = findings.value?.submitted_values ?? {}
   return [
+    { label: 'Source bank', value: values.source_bank },
+    { label: 'Payer account name', value: values.account_name },
+    { label: 'Payer account number', value: values.account_number },
     { label: 'Bank reference', value: values.bank_reference },
     { label: 'STAN code', value: values.stan_code },
     { label: 'Invoice payment reference', value: values.invoice_payment_reference },
@@ -316,13 +380,17 @@ function formatDateTime(value) {
 function applyFindings(data) {
   findings.value = data
   const values = data?.submitted_values ?? {}
+  form.source_bank = values.source_bank ?? ''
+  form.account_name = values.account_name ?? ''
+  form.account_number = values.account_number ?? ''
   form.source_reference = values.bank_reference ?? ''
   form.stan_code = values.stan_code ?? ''
   form.payment_date = values.payment_date ?? ''
-  form.remittance_currency = values.expected_currency ?? ''
-  form.amount_sent = ''
+  form.remittance_currency = values.remittance_currency ?? ''
+  form.amount_sent = values.amount_sent ?? ''
   form.proof_key = ''
   form.note = ''
+  originalForm.value = { ...form }
 }
 
 async function load() {
@@ -350,14 +418,14 @@ async function uploadProof(event) {
 }
 
 async function submit() {
-  if (submitting.value) return
+  if (submitting.value || cancelling.value) return
 
   errorMessage.value = ''
   submitting.value = true
 
   const payload = {}
   for (const [field, value] of Object.entries(form)) {
-    if (value !== '' && value !== null) payload[field] = value
+    if (String(value ?? '') !== String(originalForm.value[field] ?? '')) payload[field] = value === '' ? null : value
   }
 
   const result = await submitCorrection(route.params.uuid, payload)
@@ -376,6 +444,25 @@ async function submit() {
     position: 'topRight',
     layout: 2,
   })
+}
+
+async function cancelPayment() {
+  if (cancelling.value || submitting.value || uploading.value) return
+  if (!window.confirm(`Cancel the bank payment submission for invoice ${findings.value.invoice_number}? Automatic matching will stop and the invoice will return to Pending. If funds have already been sent, confirm their status with your bank before paying again.`)) return
+
+  cancelling.value = true
+  cancelError.value = ''
+  const result = await cancelVerification(route.params.uuid)
+  cancelling.value = false
+
+  if (!result.status) {
+    cancelError.value = result.message
+    return
+  }
+
+  applyFindings(result.data)
+  toast.success({ title: 'Payment submission cancelled', message: result.message, position: 'topRight', layout: 2 })
+  await navigateTo('/supplierinvoices')
 }
 
 onMounted(load)

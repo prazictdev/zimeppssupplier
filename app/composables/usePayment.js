@@ -37,6 +37,7 @@ export default function usePayment() {
 
   const submitCorrection = (transactionUuid, payload) =>
     paymentStore.submitVerificationCorrection(transactionUuid, payload)
+  const cancelVerification = (transactionUuid) => paymentStore.cancelVerification(transactionUuid)
 
   return {
     channels: computed(() => paymentStore.channels),
@@ -57,5 +58,6 @@ export default function usePayment() {
     listTransactions,
     getVerificationFindings,
     submitCorrection,
+    cancelVerification,
   }
 }

@@ -72,6 +72,10 @@
         <div>
           <p class="font-semibold text-blue-700">Payment awaiting verification</p>
           <p class="text-sm text-base-content/60 mt-0.5">A payment for invoice <span class="font-mono">{{ invoice.invoice_number }}</span> has been submitted and is being verified.</p>
+          <NuxtLink v-if="invoice.latest_transaction?.uuid" :to="`/payments/verification/${invoice.latest_transaction.uuid}`" class="btn btn-sm btn-ghost text-primary mt-3">
+            <Icon name="lucide:eye" class="h-4 w-4" />
+            View payment verification
+          </NuxtLink>
         </div>
       </div>
     </template>
