@@ -87,12 +87,24 @@
               <span class="loading loading-spinner loading-sm text-primary shrink-0" />
               <div>
                 <p class="text-sm font-medium text-primary">Checking your PRAZ CRM wallet…</p>
-                <p class="text-xs text-base-content/60">A sufficient wallet balance will settle this invoice automatically.</p>
+                <p class="text-xs text-base-content/60">You can choose to use available wallet funds to settle this invoice.</p>
               </div>
             </div>
             <div v-else-if="walletSettled" class="flex items-center gap-3 rounded-xl border border-success/30 bg-success/5 px-5 py-4">
               <Icon name="lucide:wallet-cards" class="h-5 w-5 text-success shrink-0" />
               <p class="text-sm font-medium text-success">Your invoice was settled from your wallet. Registration processing will continue.</p>
+            </div>
+            <div v-else-if="canSettleFromWallet" class="flex flex-col gap-3 rounded-xl border border-success/30 bg-success/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-start gap-3">
+                <Icon name="lucide:wallet-cards" class="h-5 w-5 shrink-0 text-success" />
+                <div>
+                  <p class="text-sm font-semibold text-success">Wallet funds available</p>
+                  <p class="text-sm text-base-content/70">{{ wallet.currency || application.invoice?.currency?.code }} {{ formatAmount(walletBalance) }} available. Confirm if you want to use your wallet to settle this invoice.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-success shrink-0" :disabled="submitting" @click="settleFromWallet">
+                Settle from wallet
+              </button>
             </div>
             <div
               v-else-if="walletChecked && wallet && walletBalance < Number(application.invoice?.total ?? 0)"
@@ -329,11 +341,17 @@ const wallet = ref(null)
 const walletChecking = ref(false)
 const walletChecked = ref(false)
 const walletSettled = ref(false)
-const walletSettlementAttemptedFor = ref(null)
+const walletCheckedFor = ref(null)
 
 const walletBalance = computed(() => {
   const parsed = Number(String(wallet.value?.balance ?? '0').replaceAll(',', ''))
   return Number.isFinite(parsed) ? parsed : 0
+})
+const canSettleFromWallet = computed(() => {
+  const invoice = application.invoice
+  const amountDue = Number(invoice?.total ?? 0)
+  return invoice?.status === 'PENDING' && walletChecked.value && walletCheckedFor.value === invoice.id
+    && !!wallet.value && amountDue > 0 && walletBalance.value >= amountDue
 })
 
 const formatAmount = value => Number(value ?? 0).toLocaleString(undefined, {
@@ -341,24 +359,35 @@ const formatAmount = value => Number(value ?? 0).toLocaleString(undefined, {
   maximumFractionDigits: 2,
 })
 
-async function checkWalletAndSettle() {
+async function checkWalletBalance() {
   const invoice = application.invoice
-  if (!invoice?.id || invoice.status === 'PAID' || route.query.payment_reference) return
-  if (walletSettlementAttemptedFor.value === invoice.id) return
+  if (!invoice?.id || invoice.status !== 'PENDING' || route.query.payment_reference) return
+  if (walletCheckedFor.value === invoice.id) return
 
-  walletSettlementAttemptedFor.value = invoice.id
+  walletCheckedFor.value = invoice.id
   walletChecking.value = true
   walletChecked.value = false
   wallet.value = null
 
   try {
-    wallet.value = await getInvoiceWalletBalance(invoice.id)
-    walletChecked.value = true
+    const result = await getInvoiceWalletBalance(invoice.id)
+    if (application.invoice?.id === invoice.id) {
+      wallet.value = result
+      walletChecked.value = true
+    }
+  } finally {
+    if (walletCheckedFor.value === invoice.id) walletChecking.value = false
+  }
+}
 
-    const amountDue = Number(invoice.total ?? 0)
-    if (!wallet.value || amountDue <= 0 || walletBalance.value < amountDue) return
+async function settleFromWallet() {
+  const invoice = application.invoice
+  if (!canSettleFromWallet.value || submitting.value) return
 
-    const result = await payWallet(invoice.id)
+  submitting.value = true
+  try {
+    const result = await payWallet(invoice)
+    if (result?.cancelled) return
     if (!result?.status) {
       toast.error({
         title: 'Wallet settlement failed',
@@ -366,6 +395,8 @@ async function checkWalletAndSettle() {
         position: 'topRight',
         layout: 2,
       })
+      walletCheckedFor.value = null
+      await checkWalletBalance()
       return
     }
 
@@ -379,13 +410,13 @@ async function checkWalletAndSettle() {
     })
     await navigateTo('/dashboard')
   } finally {
-    walletChecking.value = false
+    submitting.value = false
   }
 }
 
 watch(step, (currentStep) => {
   if (currentStep === 4) {
-    void checkWalletAndSettle()
+    void checkWalletBalance()
   }
 })
 
@@ -474,6 +505,7 @@ async function handleSubmit() {
     if (p.channel === 'online') {
       const returnUrl = `${window.location.origin}/suppliernewapplication`
       res = await initiateOnline(invoiceId, p.methodUuid, returnUrl)
+      if (res?.cancelled) return
 
       if (!res?.status) {
         toast.error({

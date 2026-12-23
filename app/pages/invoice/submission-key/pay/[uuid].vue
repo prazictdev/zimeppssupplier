@@ -288,7 +288,8 @@ async function settleFromWallet() {
 
   submitting.value = true;
   try {
-    const result = await payWallet(invoiceId);
+    const result = await payWallet(invoice.value);
+    if (result?.cancelled) return;
 
     if (result?.status) {
       getWalletBalances();
@@ -324,7 +325,8 @@ async function handlePayment() {
     let res;
 
     if (p.channel === 'wallet') {
-      res = await payWallet(invoiceId);
+      res = await payWallet(invoice.value);
+      if (res?.cancelled) return;
       if (res?.status) {
         getWalletBalances();
         toast.success({
@@ -348,6 +350,7 @@ async function handlePayment() {
     if (p.channel === 'online') {
       const returnUrl = `${window.location.origin}/invoice/settle/${invoice.value.uuid}`;
       res = await initiateOnline(invoiceId, p.methodUuid, returnUrl);
+      if (res?.cancelled) return;
       if (res?.status && res?.data?.settled) {
         toast.success({
           title: 'Invoice already settled',

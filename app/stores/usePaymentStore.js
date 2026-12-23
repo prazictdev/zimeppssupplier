@@ -54,17 +54,31 @@ export const usePaymentStore = defineStore('payment', () => {
     return onlineMethods.value
   }
 
+  const formatWalletAmount = (amount, currency) => `${currency || ''} ${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim()
+
   async function initiateOnline(invoiceId, paymentMethodUuid = null, returnUrl = null) {
     const client = useSupplierClient()
+    const body = {
+      ...(paymentMethodUuid ? { payment_method_uuid: paymentMethodUuid } : {}),
+      ...(returnUrl ? { return_url: returnUrl } : {}),
+    }
+    const url = `/api/supplier/v1/payment/invoices/${invoiceId}/online`
     try {
-      return await client(`/api/supplier/v1/payment/invoices/${invoiceId}/online`, {
-        method: 'POST',
-        body: {
-          ...(paymentMethodUuid ? { payment_method_uuid: paymentMethodUuid } : {}),
-          ...(returnUrl ? { return_url: returnUrl } : {}),
-        },
-      })
+      return await client(url, { method: 'POST', body })
     } catch (err) {
+      const quote = err?.data?.data
+      if (quote?.required && import.meta.client) {
+        const walletAmount = formatWalletAmount(quote.wallet_amount, quote.currency)
+        const onlineAmount = formatWalletAmount(quote.online_amount, quote.currency)
+        const message = `Settle invoice ${quote.invoice_number || ''} using ${walletAmount} from your wallet?${Number(quote.online_amount) > 0 ? ` The remaining ${onlineAmount} will be paid online.` : ''}`
+        if (!window.confirm(message)) return { status: false, cancelled: true }
+
+        try {
+          return await client(url, { method: 'POST', body: { ...body, confirmed_wallet_amount: quote.wallet_amount } })
+        } catch (confirmationError) {
+          return { status: false, message: confirmationError?.data?.message ?? 'The wallet balance may have changed. Please try again.' }
+        }
+      }
       return { status: false, message: err?.data?.message ?? 'Failed to initiate payment.' }
     }
   }
@@ -129,11 +143,19 @@ export const usePaymentStore = defineStore('payment', () => {
     }
   }
 
-  async function payWallet(invoiceId) {
+  async function payWallet(invoice) {
+    if (!invoice?.id || !import.meta.client) return { status: false, cancelled: true }
+    const remaining = invoice.remaining_balance ?? Math.max(0, Number(invoice.total ?? 0) - (invoice.receipts ?? []).reduce((total, receipt) => total + Number(receipt.amount ?? 0), 0))
+    const amount = formatWalletAmount(remaining, invoice.currency?.code ?? invoice.currency_code)
+    if (!window.confirm(`Confirm payment of ${amount} from your wallet for invoice ${invoice.invoice_number || invoice.id}?`)) {
+      return { status: false, cancelled: true }
+    }
+
     const client = useSupplierClient()
     try {
-      return await client(`/api/supplier/v1/payment/invoices/${invoiceId}/wallet`, {
+      return await client(`/api/supplier/v1/payment/invoices/${invoice.id}/wallet`, {
         method: 'POST',
+        body: { confirmed: true },
       })
     } catch (err) {
       return { status: false, message: err?.data?.message ?? 'Failed to process wallet payment.' }

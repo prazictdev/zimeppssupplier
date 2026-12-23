@@ -24,8 +24,8 @@ export default function usePayment() {
   const payZipit = (invoiceId, data) =>
     paymentStore.payZipit(invoiceId, data)
 
-  const payWallet = (invoiceId) =>
-    paymentStore.payWallet(invoiceId)
+  const payWallet = (invoice) =>
+    paymentStore.payWallet(invoice)
 
   const getTransactionStatus = (invoiceId, paymentReference) =>
     paymentStore.fetchTransactionStatus(invoiceId, paymentReference)
