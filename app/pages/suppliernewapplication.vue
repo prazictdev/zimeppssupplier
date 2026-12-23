@@ -527,7 +527,16 @@ async function handleSubmit() {
     }
 
     if (res?.status) {
-      navigateTo('/dashboard')
+      application.invoice.status = res.data?.invoice_status ?? 'AWAITING'
+      toast.success({
+        title: 'Bank payment submitted',
+        message: application.invoice.status === 'PAID'
+          ? 'Your invoice has been paid.'
+          : 'Your invoice is awaiting payment verification. Automatic matching has started.',
+        position: 'topRight',
+        layout: 2,
+      })
+      await navigateTo('/dashboard')
     } else if (res && !res.status) {
       toast.error({
         title: 'Payment submission failed',
