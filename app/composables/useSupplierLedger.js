@@ -31,6 +31,16 @@ export const useSupplierLedger = () => {
     }
   }
 
+  const checkOnlineTransaction = async (invoiceId, paymentReference) => {
+    try {
+      const query = new URLSearchParams({ payment_reference: paymentReference })
+      const data = await client(`/api/supplier/v1/payment/invoices/${invoiceId}/status?${query}`, { method: 'GET' })
+      return { ok: true, data, error: null }
+    } catch (err) {
+      return { ok: false, data: null, error: extractError(err, 'Failed to check payment status.') }
+    }
+  }
+
   const getStatement = async () => {
     try {
       const data = await client('/api/supplier/v1/ledger/statement', { method: 'GET' })
@@ -63,6 +73,7 @@ export const useSupplierLedger = () => {
     listInvoices,
     listBankTransactions,
     listOnlineTransactions,
+    checkOnlineTransaction,
     getStatement,
     deleteFeeInvoice,
     cancelSubmissionKeyInvoice,

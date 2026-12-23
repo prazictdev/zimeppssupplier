@@ -79,16 +79,18 @@
                 </td>
                 <td><span class="badge badge-sm" :class="statusBadge(t.status)">{{ statusLabel(t.status) }}</span></td>
                 <td class="text-right">
-                  <a
-                    v-if="t.can_retry && t.retry_url"
-                    :href="t.retry_url"
-                    rel="noopener"
+                  <button
+                    v-if="t.can_check"
+                    type="button"
                     class="btn btn-xs btn-warning gap-1 whitespace-nowrap"
-                    title="Resume this pending payment"
+                    :disabled="checkingId === t.id"
+                    title="Ask the payment gateway for the latest status"
+                    @click="checkStatus(t)"
                   >
-                    <Icon name="lucide:refresh-cw" class="h-3.5 w-3.5" />
-                    Retry payment
-                  </a>
+                    <span v-if="checkingId === t.id" class="loading loading-spinner loading-xs" />
+                    <Icon v-else name="lucide:refresh-cw" class="h-3.5 w-3.5" />
+                    Check status
+                  </button>
                 </td>
               </tr>
             </tbody>
@@ -108,13 +110,14 @@
 definePageMeta({ layout: 'default' })
 useHead({ title: 'Online Payments' })
 
-const { listOnlineTransactions } = useSupplierLedger()
+const { listOnlineTransactions, checkOnlineTransaction } = useSupplierLedger()
 const toast = useToast()
 
 const transactions = ref([])
 const loading = ref(false)
 const search = ref('')
 const filter = ref('all')
+const checkingId = ref(null)
 
 const tabs = [
   { key: 'all', label: 'All' },
@@ -133,6 +136,26 @@ async function reload() {
   loading.value = false
   if (ok) transactions.value = data?.data ?? []
   else toast.error({ title: 'Could not load transactions', message: error, position: 'topRight', layout: 2 })
+}
+
+async function checkStatus(transaction) {
+  checkingId.value = transaction.id
+  const { ok, data, error } = await checkOnlineTransaction(transaction.invoice_id, transaction.transactionid)
+  checkingId.value = null
+
+  if (!ok) {
+    toast.error({ title: 'Status check failed', message: error, position: 'topRight', layout: 2 })
+    return
+  }
+
+  const status = data?.data?.status
+  if (status === 'PAID') {
+    toast.success({ title: 'Payment confirmed', message: 'The payment was confirmed successfully.', position: 'topRight', layout: 2 })
+  } else {
+    toast.success({ title: 'Status checked', message: 'The gateway has not confirmed this payment yet.', position: 'topRight', layout: 2 })
+  }
+
+  await reload()
 }
 
 const filtered = computed(() => {
