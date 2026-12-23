@@ -52,7 +52,7 @@
               <th class="hidden md:table-cell">Reg. Year</th>
               <th class="hidden sm:table-cell">Payment</th>
               <th class="hidden sm:table-cell">Approval</th>
-              <th></th>
+              <th class="hidden w-px text-right sm:table-cell">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -83,38 +83,53 @@
                 </span>
               </td>
               <td class="block pt-2 text-left sm:table-cell sm:pt-2 sm:text-right">
-                <div v-if="hasActions(reg)" class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+                <div v-if="hasActions(reg)" class="flex items-center gap-1.5 whitespace-nowrap sm:justify-end">
                   <button
                     v-if="canDownload(reg)"
                     type="button"
-                    class="btn btn-outline btn-sm w-full gap-2 whitespace-nowrap sm:w-auto"
+                    class="btn btn-square btn-sm btn-ghost text-primary"
                     :disabled="downloadingId === reg.id"
                     :title="downloadTitle(reg)"
+                    :aria-label="downloadingId === reg.id ? 'Downloading certificate' : downloadTitle(reg)"
                     @click="onDownload(reg)"
                   >
-                    <span v-if="downloadingId === reg.id" class="loading loading-spinner loading-xs" />
-                    <Icon v-else name="lucide:download" class="h-4 w-4" />
-                    {{ downloadingId === reg.id ? 'Downloading' : 'Download certificate' }}
-                  </button>
-
-                  <button v-if="canChangeCategory(reg)" type="button" class="btn btn-warning btn-soft btn-sm w-full gap-2 whitespace-nowrap sm:w-auto" @click="openCategoryChange(reg)">
-                    <Icon name="lucide:replace" class="h-4 w-4" />
-                    Change category
-                    <span class="badge badge-warning badge-sm tabular-nums">{{ categoryChangeCounter(reg) }}</span>
+                    <span v-if="downloadingId === reg.id" class="loading loading-spinner loading-xs" aria-hidden="true" />
+                    <Icon v-else name="lucide:download" class="h-4 w-4" aria-hidden="true" />
                   </button>
 
                   <button
-                    v-if="allowAutorenewal && canEnrolAutorenewal(reg)"
+                    v-if="canChangeCategory(reg)"
                     type="button"
-                    class="btn btn-soft btn-sm w-full gap-2 whitespace-nowrap sm:w-auto"
-                    :disabled="isEnrolled(reg) || enrollingId === reg.id"
+                    class="btn btn-warning btn-soft btn-sm gap-1 px-2"
+                    :title="`Change category (${categoryChangeCounter(reg)})`"
+                    :aria-label="`Change category (${categoryChangeCounter(reg)})`"
+                    @click="openCategoryChange(reg)"
+                  >
+                    <Icon name="lucide:replace" class="h-4 w-4" aria-hidden="true" />
+                    <span class="text-xs tabular-nums">{{ categoryChangeCounter(reg) }}</span>
+                  </button>
+
+                  <button
+                    v-if="allowAutorenewal && canEnrolAutorenewal(reg) && !isEnrolled(reg)"
+                    type="button"
+                    class="btn btn-square btn-sm btn-ghost"
+                    :disabled="enrollingId === reg.id"
                     :title="autorenewalTitle(reg)"
+                    :aria-label="enrollingId === reg.id ? 'Adding to autorenewal' : autorenewalTitle(reg)"
                     @click="onEnrolAutorenewal(reg)"
                   >
-                    <span v-if="enrollingId === reg.id" class="loading loading-spinner loading-xs" />
-                    <Icon v-else :name="isEnrolled(reg) ? 'lucide:check-circle-2' : 'lucide:refresh-cw'" class="h-4 w-4" />
-                    {{ enrollingId === reg.id ? 'Adding' : isEnrolled(reg) ? 'On autorenewal' : 'Add to autorenewal' }}
+                    <span v-if="enrollingId === reg.id" class="loading loading-spinner loading-xs" aria-hidden="true" />
+                    <Icon v-else name="lucide:refresh-cw" class="h-4 w-4" aria-hidden="true" />
                   </button>
+                  <span
+                    v-else-if="allowAutorenewal && canEnrolAutorenewal(reg)"
+                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-field bg-success/10 text-success"
+                    role="img"
+                    :title="autorenewalTitle(reg)"
+                    :aria-label="autorenewalTitle(reg)"
+                  >
+                    <Icon name="lucide:check-circle-2" class="h-4 w-4" aria-hidden="true" />
+                  </span>
                 </div>
                 <span v-else class="hidden text-base-content/30 sm:inline">—</span>
               </td>
